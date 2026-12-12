@@ -481,6 +481,44 @@
       "chapterAnchor": "cap-05-projetos-praticos-ml-web#arquitetura-de-video-em-tempo-real-no-browser-getusermedia-canvas-e-o-orcamento-de-16-6ms",
       "officialDocUrl": "https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API",
       "officialDocLabel": "MDN WebGPU API Specification"
+    },
+    {
+      "id": "m01-s05-q26",
+      "sessionId": "1.5",
+      "subtopicTag": "Orçamento de Latência a 60 FPS (16.6ms), WebGPU Delegate e Efeitos Adaptativos",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Ao integrar Chrome Built-in AI (LanguageModel / Prompt API) para inferência multimodal on-device no navegador, qual estratégia arquitetural é indispensável para produção heterogênea?",
+      "options": [
+        "Progressive Enhancement: checar LanguageModel.availability(), limitar temperature/topK aos bounds retornados por params(), chamar session.destroy() ao encerrar e manter fallback remoto quando unavailable.",
+        "Assumir que todo navegador desktop suporta Gemini Nano e enviar imagens em resolução 4K sem destruir sessões entre rotas.",
+        "Desabilitar WebGPU para forçar CPU single-thread e manter uma única sessão global infinita compartilhada entre abas.",
+        "Substituir toda a camada de back-end e bancos de dados por prompts locais com janela de 2 milhões de tokens."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A disponibilidade de modelos embarcados varia por hardware, GPU e perfil do navegador. Verificar availability(), respeitar maxTemperature/maxTopK de params(), liberar memória com session.destroy() e oferecer fallback remoto garante robustez em produção.",
+      "chapterAnchor": "laboratorio-de-engenharia-chrome-built-in-ai-webai-multimodal-com-controle-de-temperature-e-topk",
+      "officialDocUrl": "https://developer.chrome.com/docs/ai/built-in",
+      "officialDocLabel": "Chrome for Developers — Built-in AI APIs"
+    },
+    {
+      "id": "m01-s05-q27",
+      "sessionId": "1.5",
+      "subtopicTag": "Pipeline de Vídeo em Tempo Real (getUserMedia, requestAnimationFrame e Canvas)",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "foundation",
+      "question": "Qual é o principal benefício de privacidade e custo ao executar análise multimodal (imagem + texto) com a Prompt API local do navegador em vez de chamar uma API de nuvem?",
+      "options": [
+        "Os dados (imagens e texto) são processados on-device sem sair da máquina do usuário e sem custo variável por token em nuvem.",
+        "O modelo embarcado possui mais parâmetros e maior janela de contexto do que modelos frontier em datacenters.",
+        "A inferência local dispensa qualquer controle de temperature, topK ou limpeza de memória de sessão.",
+        "As respostas passam a ser 100% determinísticas mesmo com temperature no valor máximo."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Modelos embarcados (WebAI) executam localmente no dispositivo do usuário, proporcionando zero egresso de dados (privacidade) e custo marginal zero por token, embora possuam janelas de contexto menores que modelos frontier em nuvem.",
+      "chapterAnchor": "laboratorio-de-engenharia-chrome-built-in-ai-webai-multimodal-com-controle-de-temperature-e-topk",
+      "officialDocUrl": "https://developer.chrome.com/docs/ai/built-in-apis",
+      "officialDocLabel": "Chrome for Developers — Built-in AI Prompt API"
     }
   ]
 }

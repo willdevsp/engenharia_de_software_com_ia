@@ -481,6 +481,44 @@
       "chapterAnchor": "cap-10-open-source-vs-proprietarios-ollama#laboratorio-pratico-gateway-hibrido-com-fallback-local",
       "officialDocUrl": "https://openrouter.ai/docs/features/model-routing",
       "officialDocLabel": "OpenRouter & Ollama Hybrid Routing Architecture"
+    },
+    {
+      "id": "m01-s10-q26",
+      "sessionId": "1.10",
+      "subtopicTag": "Orquestração Multi-Modelo e Fallbacks com OpenRouter",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Na orquestração híbrida Ollama + OpenRouter apresentada no laboratório, qual regra decide quando rotear a requisição para o Ollama local em vez do OpenRouter?",
+      "options": [
+        "Quando privacyLevel === \"confidential\", garantindo zero data egress (dados sensíveis não saem da infraestrutura local), enquanto requisições padrão usam OpenRouter com fallback declarativo e data_collection: \"deny\".",
+        "Quando o usuário solicita respostas mais longas que 100 palavras.",
+        "Apenas quando a chave OPENROUTER_API_KEY estiver expirada, mesmo para dados confidenciais.",
+        "Quando o prompt usa formato JSON em vez de texto livre."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Roteamento orientado à classificação de privacidade assegura soberania de dados sensíveis via Ollama local e elasticidade/fallback multi-modelo via OpenRouter para cargas padrão.",
+      "chapterAnchor": "laboratorio-de-engenharia-orquestracao-hibrida-local-ollama-multi-modelo-openrouter-com-budget-zero-lock-in",
+      "officialDocUrl": "https://openrouter.ai/docs/features/provider-routing",
+      "officialDocLabel": "OpenRouter Docs — Provider Routing & Privacy"
+    },
+    {
+      "id": "m01-s10-q27",
+      "sessionId": "1.10",
+      "subtopicTag": "Consumo da API Local do Ollama (/api/chat e /api/embed) em Node.js",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "foundation",
+      "question": "Qual risco operacional ocorre ao depender de modelos gratuitos (:free) no OpenRouter para produção corporativa e como evitar cold-start repetido no Ollama local?",
+      "options": [
+        "Modelos :free sofrem rate limits rígidos e políticas variáveis de retenção de dados; no Ollama local, configurar keep_alive adequado (ex.: \"15m\") evita recarregar os pesos GGUF do disco a cada requisição.",
+        "Modelos :free não aceitam system prompts; no Ollama local, desabilitar keep_alive acelera o primeiro token.",
+        "Modelos :free bloqueiam temperature abaixo de 0.5; no Ollama local, usar stream: true elimina o consumo de VRAM.",
+        "Não há diferença operacional entre modelos :free e pagos em produção."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Modelos :free são excelentes para prototipagem e estudos, mas produção exige SLAs, modelos pagos econômicos e data_collection: \"deny\". Já o parâmetro keep_alive no Ollama mantém os pesos residentes na VRAM/RAM entre chamadas.",
+      "chapterAnchor": "laboratorio-de-engenharia-orquestracao-hibrida-local-ollama-multi-modelo-openrouter-com-budget-zero-lock-in",
+      "officialDocUrl": "https://github.com/ollama/ollama/blob/main/docs/api.md",
+      "officialDocLabel": "Ollama API Docs — keep_alive"
     }
   ]
 }

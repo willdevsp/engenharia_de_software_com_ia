@@ -482,6 +482,44 @@
       "chapterAnchor": "cap-08-mcps-e-automacao-devs#orquestracao-visual-n8n-mcp",
       "officialDocUrl": "https://docs.n8n.io/integrations/builtin/cluster-nodes/sub-nodes/n8n-nodes-langchain.toolmcp/",
       "officialDocLabel": "n8n Documentation – Securing MCP Server Trigger Endpoints"
+    },
+    {
+      "id": "m01-s08-q26",
+      "sessionId": "1.8",
+      "subtopicTag": "Automação de Testes E2E com Playwright MCP e Inspeção de DOM",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Qual é a diferença arquitetural fundamental entre usar Playwright MCP e adotar WebMCP (navigator.modelContext.registerTool) para interação de agentes com uma aplicação web?",
+      "options": [
+        "Playwright MCP opera de fora para dentro automatizando o navegador real (DOM/Accessibility Tree), enquanto WebMCP permite que a própria página exponha ferramentas tipadas nativamente ao agente no browser sem fragilidade de seletores.",
+        "Playwright MCP funciona apenas em dispositivos móveis, enquanto WebMCP substitui o protocolo HTTP no back-end.",
+        "WebMCP executa consultas SQL diretamente no banco de produção a partir do navegador, dispensando APIs.",
+        "Playwright MCP só funciona com Ollama local, enquanto WebMCP exige um servidor Node.js via stdio."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Playwright MCP é ideal para testes E2E e automação externa sobre a UI renderizada; já o WebMCP propõe que a própria aplicação web coopere com agentes expondo contratos estruturados via navigator.modelContext.registerTool, evitando screen scraping frágil.",
+      "chapterAnchor": "laboratorio-de-engenharia-telemetria-com-grafana-mcp-e-a-fronteira-do-webmcp-no-navegador",
+      "officialDocUrl": "https://github.com/webmachinelearning/webmcp",
+      "officialDocLabel": "Web Machine Learning — WebMCP Specification"
+    },
+    {
+      "id": "m01-s08-q27",
+      "sessionId": "1.8",
+      "subtopicTag": "Primitivas do MCP: Tools, Resources e Prompts",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "foundation",
+      "question": "Ao conectar um servidor Grafana MCP à IDE de desenvolvimento para investigar picos de latência p95 e erros 5xx, qual princípio de segurança deve reger a credencial configurada em GRAFANA_API_KEY?",
+      "options": [
+        "Privilégio mínimo com escopo estritamente read-only (Viewer), impedindo que o agente apague dashboards ou altere alertas acidentalmente.",
+        "Permissão de Admin global para que o agente possa recriar datasources durante o debug.",
+        "Hardcode da chave diretamente no arquivo de prompt do sistema versionado no Git.",
+        "Desativar autenticação no Grafana local e expô-lo na internet pública."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "MCPs de observabilidade e diagnóstico devem operar sob o princípio do menor privilégio (escopo Viewer / somente leitura) com tokens injetados por variáveis de ambiente.",
+      "chapterAnchor": "laboratorio-de-engenharia-telemetria-com-grafana-mcp-e-a-fronteira-do-webmcp-no-navegador",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification",
+      "officialDocLabel": "MCP Specification — Security Principles"
     }
   ]
 }

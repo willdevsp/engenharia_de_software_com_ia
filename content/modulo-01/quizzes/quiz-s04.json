@@ -482,6 +482,44 @@
       "chapterAnchor": "cap-04-primeira-ia-do-zero-js#validacao-persistencia-indexeddb-e-localstorage-e-inferencia-em-producao",
       "officialDocUrl": "https://www.tensorflow.org/js/guide/save_load",
       "officialDocLabel": "TensorFlow.js Guide – Save and Load Models"
+    },
+    {
+      "id": "m01-s04-q26",
+      "sessionId": "1.4",
+      "subtopicTag": "Preparação de Dados: Coleta, Shuffling e Normalização Min-Max",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Em um sistema de recomendação neural client-side com TensorFlow.js treinado apenas com o histórico de compras efetivas do usuário (todas com label = 1), qual falha estrutural ocorre e qual técnica resolve o problema?",
+      "options": [
+        "A rede colapsa para prever probabilidade próxima de 1.0 para todo o catálogo; a solução é gerar amostras negativas (negative sampling) com produtos não comprados rotulados como 0 em proporção controlada.",
+        "O otimizador Adam entra em divergência numérica (NaN) na primeira época; a solução é trocar binaryCrossentropy por meanSquaredError.",
+        "Os tensores de entrada perdem a normalização Min-Max; a solução é remover a camada de Dropout.",
+        "O WebGL descarta os pesos automaticamente; a solução é aumentar o batchSize para o tamanho total do catálogo."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Sem exemplos negativos (label = 0), minimizar binaryCrossentropy leva a rede a aprender a função constante y = 1 para qualquer produto. Gerar amostras negativas (negative sampling) em proporção controlada (ex.: 1:2 ou 1:3) força o modelo a discriminar afinidade real.",
+      "chapterAnchor": "laboratorio-de-engenharia-sistema-de-recomendacao-neural-client-side-em-e-commerce",
+      "officialDocUrl": "https://www.tensorflow.org/js/guide/train_models",
+      "officialDocLabel": "TensorFlow.js Guide — Train Models"
+    },
+    {
+      "id": "m01-s04-q27",
+      "sessionId": "1.4",
+      "subtopicTag": "Treinamento Assíncrono (model.fit), Batch Size, Épocas e Overfitting",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Por que o laboratório de recomendação neural em TensorFlow.js envolve a inferência em tf.tidy() e recomenda mover model.fit() para um Web Worker?",
+      "options": [
+        "tf.tidy() libera deterministicamente os tensores intermediários na GPU/WebGL evitando memory leak, enquanto o Web Worker impede que o treino bloqueie a main thread e congele a UI a 60 FPS.",
+        "tf.tidy() serializa automaticamente os pesos para IndexedDB, e o Web Worker é obrigatório para habilitar a função de ativação sigmoid.",
+        "tf.tidy() substitui o otimizador Adam em produção, e o Web Worker elimina a necessidade de normalizar preços e idades.",
+        "tf.tidy() reduz a dimensionalidade dos vetores one-hot pela metade, e o Web Worker permite rodar Python nativo no navegador."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "No TensorFlow.js sobre WebGL/WebGPU, tensores intermediários criados durante predict() não são coletados automaticamente pelo GC do JavaScript; tf.tidy() garante descarte imediato. Já o Web Worker isola o laço pesado de model.fit() fora da thread principal da interface.",
+      "chapterAnchor": "laboratorio-de-engenharia-sistema-de-recomendacao-neural-client-side-em-e-commerce",
+      "officialDocUrl": "https://www.tensorflow.org/js/guide/tensors_operations",
+      "officialDocLabel": "TensorFlow.js Guide — Memory Management (tf.tidy)"
     }
   ]
 }

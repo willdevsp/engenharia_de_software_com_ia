@@ -1,0 +1,26 @@
+## 1. Alicerce: Skill `course-module-builder` e Mapas Curriculares (`Docs/`)
+
+- [x] 1.1 Atualizar `.agents/skills/course-module-builder/SKILL.md` e `.agents/skills/course-module-builder/references/templates-and-pitfalls.md` para incluir consulta obrigatória a `base/` (como referência local isolada do build), o padrão editorial inline `## Laboratório de Engenharia` e a convenção de versionamento Android (`releases-{id}` + `releases_notes.md`); verificar revisando os dois arquivos quanto à clareza e ausência de referências de build a `base/`.
+- [x] 1.2 Atualizar `Docs/modulo-10-seguranca-e-governanca-em-ia.md` adicionando a **Sessão 10.8 — Custos Ambientais da Inteligência Artificial** (PUE, consumo hídrico, ASHRAE, mapas de datacenters e referências oficiais); verificar que a estrutura segue exatamente o formato das sessões `10.1`–`10.7`.
+- [x] 1.3 Adicionar a seção de **Cases, Laboratórios e Lives de Referência** em `Docs/modulo-01-*.md` até `Docs/modulo-12-*.md` (incluindo OpsPilot no M04, Stitch/Jules/OpenSpec no M05, Nexus AI-Ops no M06, RouteWise no M07, TrialForge no M08, Amplitude Seguros no M09, Estudo de Caso + Manual + Ambiental no M10, Lives integradoras no M11 e Entrevistas Técnicas no M12); verificar que todos os 12 arquivos em `Docs/` possuem o mapeamento consistente.
+
+## 2. Upgrade Cirúrgico do Módulo 01 (`content/modulo-01/`)
+
+- [x] 2.1 Enriquecer capítulos selecionados de `content/modulo-01/chapters/` (`cap-04` recomendação TF.js, `cap-05` WebAI/Chrome Built-in AI, `cap-06` padrão **TOON vs. JSON**, `cap-08` **WebMCP** + Playwright MCP / Context7 / Grafana MCP, `cap-09` Neo4j Embeddings + RAG, `cap-10` Ollama + OpenRouter) com blocos inline `## Laboratório de Engenharia`, preservando 100% dos headings existentes; verificar que nenhum heading anterior foi renomeado.
+- [x] 2.2 Recalibrar os quizzes correspondentes em `content/modulo-01/quizzes/` (`quiz-s04`, `s05`, `s06`, `s08`, `s09`, `s10`) para cobrar decisões reais de TOON, WebMCP e os novos laboratórios mantendo 25–30 questões por sessão; verificar com `node scripts/validate-content.mjs`.
+
+## 3. Upgrade Cirúrgico do Módulo 02 (`content/modulo-02/`)
+
+- [x] 3.1 Enriquecer capítulos selecionados de `content/modulo-02/chapters/` (`cap-02`/`cap-04` Smart Model Router Gateway, `cap-03`/`cap-06` Safeguard contra Prompt Injection + padrão **Guardinha Probabilístico pré-LLM** da live 2026-10-22, `cap-05` RAG com grafos/estudantes, `cap-07`/`cap-08` agendamento estruturado e análise multimodal de documentos/mídia) com blocos inline `## Laboratório de Engenharia`, preservando 100% dos headings existentes; verificar integridade das cercas de código (4 crases onde necessário) e tags de linguagem.
+- [x] 3.2 Recalibrar os quizzes correspondentes em `content/modulo-02/quizzes/` (`quiz-s02`, `s03`, `s04`, `s05`, `s06`, `s07`, `s08`) para incluir Active Recall sobre Smart Model Router, Guardinha probabilístico pré-LLM e os labs multimodais mantendo 25–30 questões por sessão; verificar com `node scripts/validate-content.mjs`.
+
+## 4. Upgrade Cirúrgico do Módulo 03 (`content/modulo-03/`)
+
+- [x] 4.1 Enriquecer capítulos selecionados de `content/modulo-03/chapters/` (`cap-02` **Agent Skills como Conhecimento Procedimental** da live 2026-02-24, `cap-04` integração **MCP com LangChain**, `cap-05` **publicação de MCP Server em NPM privado**, `cap-06`/`cap-08` Auth + Rate Limiting real em produção, `cap-07` **wrapping de API legada como MCP Server**) com blocos inline `## Laboratório de Engenharia`, preservando 100% dos headings existentes; verificar integridade das cercas de código e tags de linguagem.
+- [x] 4.2 Recalibrar os quizzes correspondentes em `content/modulo-03/quizzes/` (`quiz-s02`, `s04`, `s05`, `s06`, `s07`, `s08`) para cobrar decisões reais sobre Agent Skills, MCP+LangChain, NPM privado e wrapping de legado mantendo 25–30 questões por sessão; verificar com `node scripts/validate-content.mjs`.
+
+## 5. Auditoria, Versionamento (`releases-1.1.0`), `releases_notes.md` e Builds Multiplataforma
+
+- [x] 5.1 Executar auditoria de conteúdo (`course-content-reviewer`) nos deltas de M01–M03 e rodar `node scripts/validate-content.mjs` + `verify-youtube-videos.mjs` em `content/modulo-01/chapters`, `modulo-02/chapters` e `modulo-03/chapters`, além de confirmar ausência de referências a `base/` em `src/`, `scripts/` e `content/`; verificar zero erros em todos os validadores.
+- [x] 5.2 Incrementar a versão do projeto para `1.1.0` em `package.json` e atualizar `android/app/build.gradle` (`versionCode 2`, `versionName "1.1.0"`), além de criar `releases_notes.md` na raiz do repositório documentando a `releases-1.0.0` (baseline) e a `releases-1.1.0` (evolução base + upgrade M01–M03); verificar que os arquivos refletem a nova versão sem conflitos.
+- [x] 5.3 Executar `npx.cmd tsc --noEmit`, `npm.cmd run build`, `npm.cmd run build:kindle` (gerando os 3 EPUBs Kindle Colorsoft em `dist-kindle/`) e build Android (`npx.cmd cap sync android` + `.\gradlew.bat assembleDebug`), publicando o APK em `dist-android/releases-1.1.0/engenharia-software-ia-releases-1.1.0.apk` e atualizando `dist-android/engenharia-software-ia.apk`; verificar código de saída 0 e existência dos 3 EPUBs e dos APKs gerados.

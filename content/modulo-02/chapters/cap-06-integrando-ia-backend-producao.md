@@ -569,6 +569,57 @@ test('propaga AbortSignal quando o cliente desconecta e barra payload inválido'
 
 ---
 
+## Laboratório de Engenharia: Padrão Guardinha Probabilístico Pré-LLM com Limiares Determinísticos
+
+### Anatomia do Caso
+
+Um dos padrões mais eficientes em back-ends de IA em produção (inspirado em classificadores probabilísticos dedicados na porta do LLM) consiste em **separar medição de decisão**. Antes de qualquer mensagem do usuário atingir o LLM gerador (caro e lento), o gateway executa uma única chamada ultrarrápida a um classificador que retorna **probabilidades calibradas** para 4 dimensões independentes (`sobreEscopo`, `jailbreak`, `spam` e distribuição de `intencao`). O classificador **nunca decide nada**: uma função TypeScript pura e determinística (`decidirPolitica`) aplica limiares configuráveis (*thresholds*) para bloquear ataques, descartar spam/off-topic com resposta padrão (custo zero de LLM) ou liberar o fluxo já com a rota de intenção definida.
+
+### Código-Chave Comentado
+
+```typescript
+export interface PreLLMProbabilities {
+  inScopeProb: number;     // [0, 1] — mensagem pertence ao domínio do produto?
+  jailbreakProb: number;   // [0, 1] — tentativa de prompt injection / jailbreak?
+  spamProb: number;        // [0, 1] — propaganda, golpe ou ruído?
+  topIntent: { label: 'pedido' | 'troca' | 'pagamento' | 'conta' | 'fora_escopo'; confidence: number };
+}
+
+export interface GuardThresholds {
+  maxJailbreak: number;
+  maxSpam: number;
+  minInScope: number;
+  minIntentConfidence: number;
+}
+
+export type GuardDecision =
+  | { action: 'allow'; route: string }
+  | { action: 'block'; reason: 'jailbreak' | 'spam' | 'out_of_scope' | 'low_confidence'; cannedReply: string };
+
+export function decidirPolitica(probs: PreLLMProbabilities, t: GuardThresholds): GuardDecision {
+  if (probs.jailbreakProb >= t.maxJailbreak) {
+    return { action: 'block', reason: 'jailbreak', cannedReply: 'Não posso processar esse tipo de instrução.' };
+  }
+  if (probs.spamProb >= t.maxSpam) {
+    return { action: 'block', reason: 'spam', cannedReply: 'Mensagem não reconhecida pelo atendimento.' };
+  }
+  if (probs.inScopeProb < t.minInScope || probs.topIntent.label === 'fora_escopo') {
+    return { action: 'block', reason: 'out_of_scope', cannedReply: 'Posso ajudar apenas com pedidos, trocas e sua conta.' };
+  }
+  if (probs.topIntent.confidence < t.minIntentConfidence) {
+    return { action: 'block', reason: 'low_confidence', cannedReply: 'Pode detalhar melhor sua dúvida sobre o pedido?' };
+  }
+  return { action: 'allow', route: probs.topIntent.label };
+}
+```
+
+### Armadilhas de Produção e Trade-offs
+
+- **Recalibração instantânea sem re-chamar o modelo:** Como `decidirPolitica` é pura e determinística sobre probabilidades persistidas em log, você pode simular novos limiares sobre milhares de mensagens reais do passado (replay offline) para otimizar *precision* vs. *recall* sem gastar um único token adicional.
+- **Ordem de precedência de segurança:** Sempre avalie `jailbreak` e `spam` **antes** de `inScope` ou `intencao`, impedindo que um atacante misture palavras-chave válidas do domínio com instruções maliciosas para passar pelo filtro.
+
+---
+
 ## Resumo Técnico e Documentações Oficiais da Sessão
 
 1. **Desacoplamento via `AiGateway`:** Controllers HTTP nunca importam `openai` ou `@google/genai` diretamente; adapters isolam diferenças de SDK (`{ signal }` vs. `config.abortSignal`) e habilitam substituição de provedores.

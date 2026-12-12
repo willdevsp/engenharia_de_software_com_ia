@@ -482,6 +482,44 @@
       "chapterAnchor": "cap-06-prompt-engineering-pratica#anatomia-de-prompts-de-alta-precisao-e-delimitadores-xml",
       "officialDocUrl": "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/multishot-prompting",
       "officialDocLabel": "Anthropic Docs – Few-Shot Code Pattern Examples"
+    },
+    {
+      "id": "m01-s06-q26",
+      "sessionId": "1.6",
+      "subtopicTag": "Anatomia de Prompts de Alta Precisão e Delimitadores XML",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Por que o formato TOON (Token-Oriented Object Notation) reduz em 30% a 60% os tokens de entrada em comparação ao JSON ao enviar arrays uniformes de registros para um LLM?",
+      "options": [
+        "Porque declara o cabeçalho de campos uma única vez (entidade[N]{campo1,campo2}:) e serializa as linhas sem repetir nomes de chaves, aspas e chaves estruturais em cada objeto.",
+        "Porque comprime o texto com gzip binário antes da tokenização BPE.",
+        "Porque remove todos os valores numéricos e booleanos do payload antes de enviá-lo ao modelo.",
+        "Porque obriga o provedor a cobrar metade do preço por token de entrada."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Em listas homogêneas de objetos, o JSON repete os mesmos nomes de chaves e pontuação em todas as entradas. O TOON declara o schema tabular uma vez no cabeçalho e lista os valores linha a linha, economizando drasticamente tokens de prefill.",
+      "chapterAnchor": "laboratorio-de-engenharia-padrao-toon-vs-json-para-economia-de-tokens-em-prompts",
+      "officialDocUrl": "https://github.com/toon-format/toon",
+      "officialDocLabel": "TOON Format — Specification"
+    },
+    {
+      "id": "m01-s06-q27",
+      "sessionId": "1.6",
+      "subtopicTag": "Padrões de Prompts para Codificação, Tipagem e Arquitetura",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Em qual cenário de engenharia o JSON tradicional continua sendo superior ao TOON mesmo consumindo mais tokens?",
+      "options": [
+        "Em Structured Outputs que exigem validação gramatical nativa (constrained decoding) por JSON Schema na API do provedor, ou em árvores profundamente aninhadas e heterogêneas.",
+        "Em listas tabulares uniformes com centenas de registros idênticos enviados apenas no input do prompt.",
+        "Em prompts exclusivamente textuais sem dados estruturados.",
+        "Quando se deseja maximizar a economia de tokens de entrada em tabelas de logs."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "TOON brilha no input tabular uniforme, mas para saídas estruturadas com constrained decoding (JSON Schema/Zod) ou estruturas hierárquicas irregulares e heterogêneas, JSON permanece o contrato obrigatório.",
+      "chapterAnchor": "laboratorio-de-engenharia-padrao-toon-vs-json-para-economia-de-tokens-em-prompts",
+      "officialDocUrl": "https://platform.openai.com/docs/guides/structured-outputs",
+      "officialDocLabel": "OpenAI Docs — Structured Outputs"
     }
   ]
 }

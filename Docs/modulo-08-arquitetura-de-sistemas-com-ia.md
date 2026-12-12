@@ -134,3 +134,11 @@
 * **Documentações Oficiais e Seções Específicas:**
   * [OpenTelemetry – Semantic Conventions for Generative AI](https://opentelemetry.io/docs/specs/semconv/gen-ai/).
   * [LiteLLM Proxy / AI Gateway Documentation](https://docs.litellm.ai/docs/simple_proxy) – *Arquitetura de referência para roteamento, budgets e fallbacks*.
+
+
+---
+
+## Cases, Laboratórios e Lives de Referência
+
+- **Case Contínuo do Módulo — `TrialForge` (Vitalis Pharma, Documentos Clínicos Regulatórios, 5 Módulos):** Protótipos com paridade JS + Python sobre Ollama local (`gemma4:e2b`) e provedores pagos: Fundamentos AI-First + `decision-framework-tool` agente-vs-regra (M1), Single-Agent com ReAct/Reflexão/MCP (M2), Multi-Agent com 6 padrões de orquestração + protocolo **A2A** + **CAP & Saga** (M3), Padrões AI-Específicos com RAG avançado, roteamento, cache semântico e Approval Gate (M4) e Arquitetura Enterprise com observabilidade em escala, deploy híbrido, model tiering em cascata e trilha de auditoria (M5).
+- **Lives Correlatas:** *NetFibra: LangGraph + GraphRAG + Human-in-the-Loop* (2026-09-24) e *Temporal Process Manager Workshop* (2026-09-26 — Saga distribuída e retries duráveis com Temporal.io).

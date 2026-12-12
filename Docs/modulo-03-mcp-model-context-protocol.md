@@ -147,3 +147,11 @@
 * **Documentações Oficiais e Seções Específicas:**
   * [MCP Quickstart for Client Developers](https://modelcontextprotocol.io/quickstart/client) – *Implementação completa do loop LLM + MCP Client*.
   * [MCP TypeScript SDK – Streamable HTTP Server Examples](https://github.com/modelcontextprotocol/typescript-sdk#streamable-http).
+
+
+---
+
+## Cases, Laboratórios e Lives de Referência
+
+- **Laboratórios Práticos do Módulo:** Composição de múltiplas MCP tools (`01-multiple-mcp-tools`), agente com Google Trends (`02-google-trends-agent`), instruções de desenvolvimento para agentes (`03-dev-instructions-agents`), Agent Skills (`04-skills`), MCP Server do zero (`05-mcps-do-zero`), wrapping de API legada como MCP (`06-your-legacy-api-as-mcp`), segurança de API com autenticação e rate limiting (`07-api-security-auth-rate-limiting`), publicação de MCPs em NPM privado (`08-publishing-mcps-private-npm`) e uso de MCP com LangChain (`09-using-mcp-with-langchain`).
+- **Live Correlata:** *MCP e Agent Skills como Conhecimento Procedimental* (2026-02-24 — complementaridade entre protocolo de ferramentas MCP e conhecimento procedimental encapsulado em Skills).

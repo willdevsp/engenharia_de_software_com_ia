@@ -387,6 +387,77 @@ export async function runEndToEndNeuralPipelineLab(dataset: VehicleSample[]): Pr
 
 ---
 
+## Laboratório de Engenharia: Sistema de Recomendação Neural Client-Side em E-Commerce
+
+### Anatomia do Caso
+
+No mundo real, recomendações de produtos no front-end não precisam esperar uma ida e volta de rede para um cluster Python pesado quando o catálogo ativo do usuário é compacto (centenas a poucos milhares de SKUs). Um padrão poderoso em **TensorFlow.js** consiste em codificar o perfil do usuário (idade normalizada + histórico de categorias/cores/preços comprados) e cada produto candidato em **vetores de características homogêneos**, concatená-los como entrada de uma rede neural densa (`tf.sequential`) com saída `sigmoid` (probabilidade de afinidade entre $0$ e $1$) e treinar o modelo em um **Web Worker** para manter a UI a 60 FPS.
+
+### Código-Chave Comentado
+
+```typescript
+import * as tf from '@tensorflow/tfjs';
+
+interface ProductFeature {
+  id: string;
+  priceNorm: number;      // [0, 1] via Min-Max
+  categoryOneHot: number[]; // ex.: [1, 0, 0] para Eletrônicos
+}
+
+interface UserProfile {
+  ageNorm: number;
+  avgSpendNorm: number;
+  preferredCategoryVec: number[]; // média dos one-hot comprados
+}
+
+export function buildRecommenderModel(inputDim: number): tf.LayersModel {
+  const model = tf.sequential();
+  model.add(tf.layers.dense({ inputShape: [inputDim], units: 64, activation: 'relu' }));
+  model.add(tf.layers.dropout({ rate: 0.2 })); // regularização contra overfitting em históricos curtos
+  model.add(tf.layers.dense({ units: 32, activation: 'relu' }));
+  model.add(tf.layers.dense({ units: 1, activation: 'sigmoid' }));
+
+  model.compile({
+    optimizer: tf.train.adam(0.005),
+    loss: 'binaryCrossentropy',
+    metrics: ['accuracy'],
+  });
+  return model;
+}
+
+export function rankProductsForUser(
+  model: tf.LayersModel,
+  user: UserProfile,
+  catalog: ProductFeature[]
+): Array<{ productId: string; score: number }> {
+  // tf.tidy garante liberação determinística dos tensores intermediários na GPU/WebGL
+  const scores = tf.tidy(() => {
+    const pairs = catalog.map((p) => [
+      user.ageNorm,
+      user.avgSpendNorm,
+      ...user.preferredCategoryVec,
+      p.priceNorm,
+      ...p.categoryOneHot,
+    ]);
+    const inputTensor = tf.tensor2d(pairs);
+    const predTensor = model.predict(inputTensor) as tf.Tensor;
+    return Array.from(predTensor.dataSync());
+  });
+
+  return catalog
+    .map((p, idx) => ({ productId: p.id, score: scores[idx] }))
+    .sort((a, b) => b.score - a.score);
+}
+```
+
+### Armadilhas de Produção e Trade-offs
+
+- **Desbalanceamento de classes (só exemplos positivos):** Se você treinar a rede apenas com compras efetuadas (`label = 1`), o modelo converge para prever `1.0` para todo o catálogo. É obrigatório gerar **amostras negativas (*negative sampling*)** — produtos do catálogo não comprados pelo usuário com `label = 0` — em proporção controlada (ex.: $1:2$ ou $1:3$).
+- **Treino na Main Thread congela a interface:** Mesmo modelos pequenos de 64 neurônios travam animações se `model.fit()` rodar na thread principal. Mova o ciclo de treino e inferência para um **Web Worker** comunicando pesos/scores via `postMessage`.
+- **Cold Start:** Para usuários novos sem histórico de compras, o vetor `preferredCategoryVec` fica zerado; combine o modelo neural com um fallback determinístico (mais vendidos da categoria atual) até o usuário acumular interações suficientes.
+
+---
+
 ## Resumo Técnico e Documentações Oficiais da Sessão
 
 * **TensorFlow.js Guide – Train Models:** [https://www.tensorflow.org/js/guide/train_models](https://www.tensorflow.org/js/guide/train_models) (*Seções: Monitoring training e Saving and loading models*).

@@ -512,6 +512,40 @@ export async function runMultimodalAuditPipeline(input: {
 
 ---
 
+## Laboratório de Engenharia: Extração Estruturada de Destaques de Áudio e Música (`Song Highlights`)
+
+### Anatomia do Caso
+
+Em pipelines de mídia (podcasts, aulas gravadas ou análise musical), o usuário raramente quer um bloco de texto corrido: ele precisa de **capítulos com timestamps exatos `[MM:SS]`**, tema central, sentimento/energia e trechos citáveis prontos para virar cortes curtos ou busca indexada. Usando compreensão multimodal nativa (ou transcrição com *word-level timestamps* seguida de extração tipada via Zod), o sistema devolve um array determinístico de destaques validado contra a duração real da faixa.
+
+### Código-Chave Comentado
+
+```typescript
+import { z } from 'zod';
+
+export const MediaHighlightSchema = z.object({
+  title: z.string().min(4),
+  startSec: z.number().nonnegative(),
+  endSec: z.number().positive(),
+  mood: z.enum(['energetic', 'reflective', 'technical', 'climactic']),
+  keyQuote: z.string(),
+});
+
+export function validateHighlightBounds(
+  highlights: Array<z.infer<typeof MediaHighlightSchema>>,
+  trackDurationSec: number
+) {
+  return highlights.filter((h) => h.startSec < h.endSec && h.endSec <= trackDurationSec);
+}
+```
+
+### Armadilhas de Produção e Trade-offs
+
+- **Alucinação de timestamps fora da duração do áudio:** Modelos multimodais ocasionalmente projetam `endSec` além do comprimento real do arquivo quando a faixa termina em silêncio. Sempre passe a duração real (extraída via `ffprobe`/metadados) no prompt e filtre deterministicamente com `validateHighlightBounds`.
+- **Custo de áudio longo:** Converta arquivos `.wav` sem compressão para `.mp3` mono `64 kbps` antes do upload para reduzir tempo de transferência e tamanho de payload sem perda mensurável na compreensão de fala.
+
+---
+
 ## Resumo Técnico e Documentações Oficiais da Sessão
 
 1. **Early-Fusion vs. Stitching:** Modelos nativos (*early-fusion* como GPT-4o e Gemini 2.5) projetam patches visuais e unidades acústicas no mesmo espaço Transformer, preservando prosódia, emoção e geometria espacial com menor latência; pipelines compostos (*stitching*) permanecem ideais para custo baixo (Whisper a USD 0,006 / min) e indexação textual auditável.

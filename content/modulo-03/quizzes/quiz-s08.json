@@ -1,0 +1,588 @@
+{
+  "sessionId": "3.8",
+  "moduleId": 3,
+  "title": "Prova da Sessão 3.8 — Hands-on: Do Zero ao MCP em Produção",
+  "questions": [
+    {
+      "id": "m03-s08-q01",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 1: MCP Server em Produção com Transporte Duplo (stdio e Streamable HTTP)",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Na arquitetura do projeto IncidentOps MCP usando `@modelcontextprotocol/sdk`, qual é a finalidade do padrão **Shared Server Factory** (`createIncidentMcpServer()`) ao suportar simultaneamente os transportes `stdio` e `Streamable HTTP`?",
+      "options": [
+        "Permitir que todas as requisições HTTP concorrentes compartilhem a mesma instância singleton de `McpServer` e o mesmo objeto de transporte em memória global.",
+        "Separar o domínio protocolar (Resources, Prompts e Tools) dos adaptadores de transporte, instanciando um `McpServer` isolado por sessão lógica para evitar colisão de IDs JSON-RPC 2.0 e vazamento cruzado de contexto sem duplicar regras de negócio.",
+        "Compilar automaticamente o código TypeScript em dois pacotes separados com regras de negócio duplicadas entre o entrypoint CLI e o servidor Express.",
+        "Substituir o protocolo JSON-RPC 2.0 por chamadas REST puras sempre que o servidor for iniciado via `StdioServerTransport`."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. No `@modelcontextprotocol/sdk`, uma instância de `McpServer` mantém estado de sessão e deve estar conectada a um único transporte lógico por sessão; o padrão Shared Server Factory (`createIncidentMcpServer()`) encapsula todas as primitivas de negócio em uma função fábrica pura chamada uma vez no `stdio.ts` e uma vez por nova requisição `initialize` válida no `http.ts`, garantindo a relação $1 \\text{ Servidor} \\times K \\text{ Clientes}$ sem duplicar lógica. A alternativa A é falsa porque compartilhar o mesmo par servidor/transporte entre clientes HTTP concorrentes provoca colisão de identificadores JSON-RPC 2.0 e vazamento de contexto. A alternativa C nega o benefício central da fábrica compartilhada. A alternativa D é falsa porque ambos os transportes operam com JSON-RPC 2.0.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa1-mcp-server-transporte-duplo",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk#streamable-http",
+      "officialDocLabel": "MCP TypeScript SDK – Streamable HTTP Server Examples"
+    },
+    {
+      "id": "m03-s08-q02",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 1: MCP Server em Produção com Transporte Duplo (stdio e Streamable HTTP)",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Ao implementar o entrypoint local em `StdioServerTransport` e configurar o monorepo TypeScript para consumir os *subpath exports* do `@modelcontextprotocol/sdk`, quais duas regras técnicas são obrigatórias para não quebrar o *handshake* nem a resolução de módulos?",
+      "options": [
+        "Usar `console.log()` para telemetria detalhada em `stdout` e configurar `\"module\": \"CommonJS\"` no `tsconfig.json`.",
+        "Desabilitar manipuladores de `SIGINT`/`SIGTERM` para manter o processo filho vivo indefinidamente após a IDE fechar e omitir `\"type\": \"module\"` do `package.json`.",
+        "Executar `express.json()` dentro do pipeline de `stdin` e redirecionar mensagens JSON-RPC 2.0 de resposta para `stderr`.",
+        "Emitir toda observabilidade local exclusivamente via `console.error()` (`stderr`) — preservando `stdout` apenas para frames JSON-RPC 2.0 válidos — e configurar ESM nativo com `\"type\": \"module\"` no `package.json` e `\"module\": \"NodeNext\"` / `\"moduleResolution\": \"NodeNext\"` no `tsconfig.json`."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. No transporte `stdio`, o cliente lê cada linha de `stdout` esperando mensagens JSON-RPC 2.0 válidas; qualquer `console.log()` injeta texto arbitrário no pipe e aborta o handshake, razão pela qual logs locais vão apenas para `stderr` (`console.error`). Além disso, como o SDK oficial publica subpath exports nativos em ESM (como `@modelcontextprotocol/sdk/server/mcp.js`), os pacotes exigem `\"type\": \"module\"` e `NodeNext`. A alternativa A quebraria tanto o pipe JSON-RPC (`console.log`) quanto a resolução ESM dos subpath exports (`CommonJS`). A alternativa B impediria o graceful shutdown em `SIGINT`/`SIGTERM` e quebraria o carregamento ESM. A alternativa C mistura middlewares Express no transporte `stdio` e inverte o canal padrão do protocolo.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa1-mcp-server-transporte-duplo",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk#streamable-http",
+      "officialDocLabel": "MCP TypeScript SDK – Streamable HTTP Server Examples"
+    },
+    {
+      "id": "m03-s08-q03",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 1: MCP Server em Produção com Transporte Duplo (stdio e Streamable HTTP)",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "No entrypoint remoto (`http.ts`) baseado em Express e `StreamableHTTPServerTransport`, qual conjunto de controles protege o endpoint `/mcp` contra ataques de *DNS Rebinding* e esgotamento progressivo de memória por sessões abandonadas?",
+      "options": [
+        "Validação estrita do cabeçalho `Host` contra uma allowlist explícita (retornando HTTP `403`), *bind* em `127.0.0.1`, remoção da entrada em `transport.onclose`, suporte a `DELETE /mcp` e coletor periódico de sessões ociosas ($T_{\\text{idle}} = 15\\text{ min}$).",
+        "Aceitar qualquer cabeçalho `Host` com `Access-Control-Allow-Origin: *`, manter todas as instâncias de `McpServer` no `Map` eternamente e ignorar sinais `DELETE /mcp`.",
+        "Compartilhar um único `sessionId` fixo entre todos os clientes para que nunca haja mais de uma entrada no `Map<string, SessionEntry>`.",
+        "Desabilitar o parseamento JSON no Express e reiniciar o processo Node via `process.exit(1)` a cada 15 minutos para limpar a heap."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Para operar o transporte Streamable HTTP em produção sem vulnerabilidade a DNS Rebinding nem memory leaks, o capítulo implementa verificação estrita de `req.headers.host` contra um `Set` permitido (`localhost:3100`, `127.0.0.1:3100`, `PUBLIC_HOST`) retornando HTTP 403, bind local em `127.0.0.1`, limpeza imediata no callback `transport.onclose`, rota explícita `DELETE /mcp` e um coletor periódico de TTL ocioso ($T_{\\text{idle}} = 15\\text{ min}$). A alternativa B expõe o servidor local a DNS Rebinding e vazamento contínuo de memória. A alternativa C causa colisão de estado e vazamento entre usuários distintos. A alternativa D interromperia todas as conexões ativas indiscriminadamente.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa1-mcp-server-transporte-duplo",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk#streamable-http",
+      "officialDocLabel": "MCP TypeScript SDK – Streamable HTTP Server Examples"
+    },
+    {
+      "id": "m03-s08-q04",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 1: MCP Server em Produção com Transporte Duplo (stdio e Streamable HTTP)",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Analise o trecho de gerenciamento de sessões do `POST /mcp` em `http.ts`. O que ocorre nas três situações a seguir: (1) requisição sem cabeçalho `mcp-session-id` com payload `initialize` válido; (2) requisição com `mcp-session-id` existente no mapa `sessions`; e (3) requisição `tools/call` sem `mcp-session-id`?",
+      "codeSnippet": "app.post('/mcp', async (req, res) => {\n  const sessionId = req.headers['mcp-session-id'] as string | undefined;\n  try {\n    if (sessionId && sessions.has(sessionId)) {\n      const entry = sessions.get(sessionId)!;\n      entry.lastActivityMs = Date.now();\n      await entry.transport.handleRequest(req, res, req.body);\n      return;\n    }\n    if (!sessionId && isInitializeRequest(req.body)) {\n      const server = createIncidentMcpServer();\n      const transport = new StreamableHTTPServerTransport({\n        sessionIdGenerator: () => randomUUID(),\n        onsessioninitialized: (sid) => sessions.set(sid, { server, transport, lastActivityMs: Date.now() }),\n      });\n      transport.onclose = () => { if (transport.sessionId) sessions.delete(transport.sessionId); };\n      await server.connect(transport);\n      await transport.handleRequest(req, res, req.body);\n      return;\n    }\n    res.status(400).json(rpcErr('Mcp-Session-Id inválido ou ausente.', req.body?.id ?? null));\n  } catch (err) { /* ... */ }\n});",
+      "options": [
+        "Em (1) retorna HTTP 400; em (2) cria um novo `McpServer` para cada chamada; em (3) inicializa uma sessão automática com `randomUUID()`.",
+        "Em (1) retorna apenas HTTP 204 vazio; em (2) fecha o transporte antes de chamar `handleRequest`; em (3) encaminha o `tools/call` para uma sessão padrão compartilhada.",
+        "Em (1) instancia novo `createIncidentMcpServer()` e `StreamableHTTPServerTransport`, conecta-os e registra o UUID gerado via `onsessioninitialized` no `Map` `sessions`; em (2) atualiza `lastActivityMs` e delega à entrada existente; em (3) `isInitializeRequest(req.body)` é falso e o servidor responde HTTP `400` com erro JSON-RPC `-32000`.",
+        "Em (1), (2) e (3) o middleware `express.json()` bloqueia a execução antes de atingir a rota porque o método `POST` não é permitido no Streamable HTTP."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Quando não há `mcp-session-id` e `isInitializeRequest(req.body)` retorna `true`, o servidor cria um par isolado `(server, transport)` com `sessionIdGenerator: () => randomUUID()`, registra a sessão em `sessions` via `onsessioninitialized` e configura `transport.onclose`. Quando `mcp-session-id` já existe em `sessions`, o servidor renova `lastActivityMs` e reaproveita o transporte da sessão. Já um `tools/call` sem `mcp-session-id` não passa em nenhum dos `if`s (pois `isInitializeRequest` é falso), resultando em HTTP `400` com payload JSON-RPC `-32000` (`Mcp-Session-Id inválido ou ausente`). As alternativas A, B e D invertem essas condições ou contradizem diretamente o fluxo implementado no código.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa1-mcp-server-transporte-duplo",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk#streamable-http",
+      "officialDocLabel": "MCP TypeScript SDK – Streamable HTTP Server Examples"
+    },
+    {
+      "id": "m03-s08-q05",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 1: MCP Server em Produção com Transporte Duplo (stdio e Streamable HTTP)",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Examine o coletor de sessões ociosas e a rotina de encerramento presentes nos entrypoints `http.ts` e `stdio.ts`. Qual é o efeito técnico exato de encadear `.unref()` no `setInterval(...)` de `http.ts` e de invocar `await server.close()` no handler `SIGINT`/`SIGTERM` de `stdio.ts`?",
+      "codeSnippet": "// Em http.ts\nconst SESSION_IDLE_TTL_MS = 15 * 60 * 1000;\nsetInterval(() => {\n  const now = Date.now();\n  for (const [sid, e] of sessions.entries()) {\n    if (now - e.lastActivityMs > SESSION_IDLE_TTL_MS) {\n      void e.transport.close(); void e.server.close(); sessions.delete(sid);\n    }\n  }\n}, 60_000).unref();\n\n// Em stdio.ts\nconst shutdown = async (sig: string) => {\n  console.error(`[incident-mcp][stdio] Encerrando por ${sig}...`);\n  await server.close();\n  process.exit(0);\n};",
+      "options": [
+        "`.unref()` força o coletor a executar a cada 15 milissegundos em vez de 60 segundos, e `server.close()` apaga os logs gravados em `stderr`.",
+        "`.unref()` informa ao event loop do Node.js que esse timer de limpeza não deve impedir o processo de encerrar naturalmente caso não existam mais sockets/recursos ativos, enquanto `await server.close()` no `stdio.ts` garante fechamento limpo do transporte e liberação ordenada antes de `process.exit(0)`.",
+        "`.unref()` desconecta todos os clientes ativos a cada 60 segundos independentemente de `lastActivityMs`, e `server.close()` reinicia o subprocesso automaticamente.",
+        "`.unref()` desabilita o coletor em ambiente de produção, e `server.close()` envia uma mensagem `initialize` ao cliente antes de sair."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. No Node.js, `Timeout.unref()` permite que o timer periódico execute a cada `60_000` ms enquanto o servidor HTTP estiver de pé, mas sem manter o event loop artificialmente preso durante um shutdown limpo ou testes automatizados; além disso, só expira sessões onde `now - e.lastActivityMs > 15 * 60 * 1000`. No `stdio.ts`, `await server.close()` fecha o `McpServer` e seu `StdioServerTransport` ordenadamente antes de sair com código `0`. A alternativa A inventa intervalos e comportamento de apagar `stderr`. A alternativa C ignora a condição `now - e.lastActivityMs > SESSION_IDLE_TTL_MS`. A alternativa D inventa efeitos falsos para `.unref()` e `server.close()`.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa1-mcp-server-transporte-duplo",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk#streamable-http",
+      "officialDocLabel": "MCP TypeScript SDK – Streamable HTTP Server Examples"
+    },
+    {
+      "id": "m03-s08-q06",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 1: MCP Server em Produção com Transporte Duplo (stdio e Streamable HTTP)",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Considere a tabela comparativa de dimensões arquiteturais entre `stdio.ts` e `http.ts` no IncidentOps MCP. Quando um cliente HTTP remoto estabelece uma conexão SSE via `GET /mcp` para receber notificações do servidor e posteriormente encerra a sessão com `DELETE /mcp`, qual sequência estrutural mantém a integridade de sessão no servidor Express?",
+      "options": [
+        "O cliente envia `GET /mcp` sem `Mcp-Session-Id` para receber eventos globais de todos os usuários e o `DELETE /mcp` apenas limpa o cache DNS do navegador.",
+        "O servidor abre um novo subprocesso `StdioServerTransport` dentro da rota `GET /mcp` e o encerra no `DELETE /mcp`.",
+        "O cliente precisa executar `initialize` separado no `GET /mcp` e outro no `DELETE /mcp`, gerando três `sessionId` distintos no `Map`.",
+        "Tanto `GET /mcp` quanto `DELETE /mcp` exigem um `mcp-session-id` presente em `sessions` (retornando HTTP `400` caso contrário); `GET /mcp` atualiza `lastActivityMs` e delega o stream SSE ao `entry.transport.handleRequest(req, res)`, enquanto `DELETE /mcp` delega o encerramento ao transporte, fecha o `entry.server.close()` e remove a chave de `sessions`."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. No protocolo Streamable HTTP implementado em `http.ts`, `POST`, `GET` e `DELETE` convergem na rota `/mcp` vinculada ao mesmo `Mcp-Session-Id`: `GET /mcp` valida a sessão em `sessions`, atualiza `lastActivityMs` e abre o canal SSE pelo transporte da sessão, enquanto `DELETE /mcp` repassa a requisição ao transporte, chama `await entry.server.close()` e executa `sessions.delete(sid)`. A alternativa A é falsa porque `GET /mcp` sem `mcp-session-id` válido responde `400`. A alternativa B mistura `StdioServerTransport` na camada HTTP. A alternativa C é falsa porque os três verbos HTTP operam sobre o único `sessionId` criado no `POST /mcp` inicial.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa1-mcp-server-transporte-duplo",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk#streamable-http",
+      "officialDocLabel": "MCP TypeScript SDK – Streamable HTTP Server Examples"
+    },
+    {
+      "id": "m03-s08-q07",
+      "sessionId": "3.8",
+      "subtopicTag": "Hardening do Servidor: Resources, Prompts, Tools Zod, Service Token e Rate Limit",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Ao modelar as capacidades funcionais em `createIncidentMcpServer()`, por que o projeto evita expor rotas CRUD genéricas com dezenas de colunas e, em vez disso, combina `ResourceTemplate`, `registerPrompt` e `registerTool` orientados à intenção operacional?",
+      "options": [
+        "Porque separar dados somente-leitura (`runbook://services/{serviceId}`), roteiros guiados (`/triage-incident`) e ações específicas (`consultar_sla`, `escalonar_incidente`) reduz ambiguidade na escolha do LLM, economiza tokens de contexto e permite aplicar contratos Zod e políticas de aprovação distintas por nível de risco.",
+        "Porque o `@modelcontextprotocol/sdk` proíbe registrar mais de duas funções por servidor e não aceita objetos JSON como retorno de tools.",
+        "Porque `ResourceTemplate` executa mutações destrutivas automaticamente no banco de produção sem exigir permissão do cliente.",
+        "Porque `registerPrompt` substitui completamente a necessidade de qualquer modelo de linguagem externo, executando triagem determinística por regex."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. A modelagem semântica orientada à intenção operacional alinha cada primitiva MCP ao seu papel: `ResourceTemplate` expõe runbooks em Markdown somente-leitura com descoberta via `list`; `registerPrompt` fornece o fluxo estruturado `triage-incident` para guiar a sequência de diagnóstico; e `registerTool` separa consulta segura (`consultar_sla` com `readOnlyHint: true`) de efeito colateral crítico (`escalonar_incidente` com `destructiveHint: true`). As alternativas B, C e D são falsas: o SDK suporta múltiplas ferramentas e JSON, `ResourceTemplate` fornece leitura de contexto e `registerPrompt` entrega instruções ao LLM, não substitui o modelo.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#hardening-resources-prompts-tools-auth-ratelimit",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk#streamable-http",
+      "officialDocLabel": "MCP TypeScript SDK – Streamable HTTP Server Examples"
+    },
+    {
+      "id": "m03-s08-q08",
+      "sessionId": "3.8",
+      "subtopicTag": "Hardening do Servidor: Resources, Prompts, Tools Zod, Service Token e Rate Limit",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Na implementação de `createIncidentMcpServer()`, qual é a implicação arquitetural de retornar `{ isError: true, content: [{ type: 'text', text: ... }] }` dentro de `consultar_sla` e `escalonar_incidente` quando o `serviceId` não existe em `SLA_CATALOG`, em vez de derrubar o processo ou devolver uma falha fatal de transporte?",
+      "options": [
+        "Induz o Host a desconectar imediatamente o servidor MCP e apagar o `Mcp-Session-Id` do `Map` de sessões.",
+        "Ignora o erro silenciosamente retornando `currentAvail: 100` para evitar que o modelo perceba que o serviço não existe.",
+        "Permite que o LLM receba a sinalização semântica da falha de domínio como observação dentro do loop ReAct e se autocorrija (por exemplo, checando os serviços válidos ou corrigindo o slug) sem interromper a sessão JSON-RPC 2.0.",
+        "Converte a chamada em um comando `DELETE /mcp` automático enviado pelo servidor para o cliente."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Retornar `{ isError: true, content: [...] }` comunica um erro de domínio controlado no nível da execução da tool mantendo o canal JSON-RPC 2.0 saudável, possibilitando que o cliente/LLM interprete a mensagem (`Serviço \"...\" não localizado.`) e corrija sua próxima ação. A alternativa A confunde erro de domínio da tool com queda de transporte. A alternativa B criaria alucinação perigosa em produção. A alternativa D descreve um comportamento inexistente no protocolo MCP.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#hardening-resources-prompts-tools-auth-ratelimit",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q09",
+      "sessionId": "3.8",
+      "subtopicTag": "Hardening do Servidor: Resources, Prompts, Tools Zod, Service Token e Rate Limit",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Analise o registro das primitivas em `createIncidentMcpServer()` abaixo. O que acontece quando um cliente MCP executa: (1) `resources/list`; (2) `tools/call` em `escalonar_incidente` com `severidade: 'SEV-0'` ou `resumoTecnico` de 10 caracteres; e (3) lê as `annotations` de `consultar_sla` vs `escalonar_incidente`?",
+      "codeSnippet": "server.registerResource(\n  'service-runbook',\n  new ResourceTemplate('runbook://services/{serviceId}', {\n    list: async () => ({ resources: Object.keys(RUNBOOKS).map((id) => ({ uri: `runbook://services/${id}`, name: `Runbook — ${id}`, mimeType: 'text/markdown' })) }),\n  }),\n  { title: 'Runbook por Serviço', description: 'Procedimentos verificados de mitigação.', mimeType: 'text/markdown' },\n  async (uri, { serviceId }) => {\n    const body = RUNBOOKS[String(serviceId)];\n    if (!body) throw new Error(`Runbook não encontrado para \"${String(serviceId)}\".`);\n    return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text: body }] };\n  }\n);\nserver.registerTool('consultar_sla', {\n  inputSchema: { serviceId: z.string().min(2).describe('Identificador canônico do serviço') },\n  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },\n}, async ({ serviceId }) => { /* ... */ });\nserver.registerTool('escalonar_incidente', {\n  inputSchema: { serviceId: z.string().min(2), severidade: z.enum(['SEV-1', 'SEV-2', 'SEV-3']), resumoTecnico: z.string().min(20).max(500) },\n  annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },\n}, async ({ serviceId, severidade, resumoTecnico }) => { /* ... */ });",
+      "options": [
+        "`resources/list` retorna lista vazia porque `ResourceTemplate` não aceita callback `list`; `escalonar_incidente` aceita `'SEV-0'` e preenche zeros no `resumoTecnico`.",
+        "`resources/list` enumera os URIs concretos (`runbook://services/payments-api` e `runbook://services/auth-core`) via callback `list`; a chamada inválida a `escalonar_incidente` é barrada pela validação Zod de `inputSchema` (`enum` e `.min(20)`) antes do handler rodar; e as `annotations` distinguem `consultar_sla` (somente leitura/idempotente) de `escalonar_incidente` (não somente-leitura e destrutiva).",
+        "`resources/list` retorna apenas o texto completo de `RUNBOOKS` sem URIs; a validação Zod só ocorre após `console.error('[AUDIT] ...')` já ter escalonado o incidente.",
+        "`consultar_sla` declara `destructiveHint: true` por consultar métricas de produção, exigindo o mesmo nível de bloqueio que `escalonar_incidente`."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. O `ResourceTemplate` implementa o callback `list`, permitindo descoberta automática dos runbooks concretos em `resources/list` (`payments-api` e `auth-core`). O `inputSchema` com `z.enum(['SEV-1', 'SEV-2', 'SEV-3'])` e `z.string().min(20).max(500)` rejeita `'SEV-0'` ou resumos curtos na camada de validação do SDK antes de acionar o handler da ferramenta. Por fim, as `annotations` diferenciam claramente leitura segura (`readOnlyHint: true, idempotentHint: true`) de efeito colateral crítico (`readOnlyHint: false, destructiveHint: true`). As alternativas A, C e D contradizem diretamente os contratos e valores explícitos do snippet.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#hardening-resources-prompts-tools-auth-ratelimit",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk#streamable-http",
+      "officialDocLabel": "MCP TypeScript SDK – Streamable HTTP Server Examples"
+    },
+    {
+      "id": "m03-s08-q10",
+      "sessionId": "3.8",
+      "subtopicTag": "Hardening do Servidor: Resources, Prompts, Tools Zod, Service Token e Rate Limit",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "intermediate",
+      "question": "Por que o middleware de segurança do IncidentOps MCP substitui a comparação comum `===` de Bearer Tokens pela digestão SHA-256 combinada com `crypto.timingSafeEqual`, além de impor um limitador de taxa sobre `/mcp`?",
+      "options": [
+        "Porque `===` comprime strings automaticamente em UTF-16 gerando falsos positivos, e o limitador serve apenas para economizar banda de rede CSS.",
+        "Porque `timingSafeEqual` criptografa o corpo das respostas JSON-RPC com a chave privada TLS do servidor.",
+        "Porque `timingSafeEqual` só funciona quando o token enviado no cabeçalho `Authorization` tem exatamente 8 caracteres numéricos.",
+        "Porque comparações com `===` sofrem *timing attacks* por curto-circuito no primeiro byte divergente (enquanto o hash SHA-256 normaliza o tamanho para 32 bytes e `timingSafeEqual` compara em tempo constante), e o Rate Limiter impede que um *Agent Runaway Loop* (ex.: 200 chamadas/min) eleve o custo de uma sessão de US\\$ 0,04 para dezenas de dólares."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Comparações padrão de strings com `===` terminam assim que encontram o primeiro caractere diferente, vazando informação temporal explorável em ataques de canal lateral (*timing attacks*); aplicar SHA-256 produz digests fixos de 32 bytes (exigidos por `timingSafeEqual`, que requer buffers de mesmo comprimento) e permite comparação em tempo constante. Paralelamente, o Rate Limiter contém prejuízos financeiros e indisponibilidade causados por *Agent Runaway Loops* disparando centenas de chamadas por minuto. As alternativas A, B e C atribuem propriedades falsas a `===`, `timingSafeEqual` e ao limitador de taxa.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#hardening-resources-prompts-tools-auth-ratelimit",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk#streamable-http",
+      "officialDocLabel": "MCP TypeScript SDK – Streamable HTTP Server Examples"
+    },
+    {
+      "id": "m03-s08-q11",
+      "sessionId": "3.8",
+      "subtopicTag": "Hardening do Servidor: Resources, Prompts, Tools Zod, Service Token e Rate Limit",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Examine `createAuthAndRateLimitMiddleware(60_000, 30)` em `auth-ratelimit.ts`. Suponha que o cliente já acumulou 30 requisições aceitas dentro da janela, sendo a mais antiga registrada em `recent[0] = 10_000` ms, e uma 31ª requisição autenticada chega em `now = 23_000` ms. Qual resposta HTTP e qual comportamento de `verifyBearerToken` ocorrem?",
+      "codeSnippet": "const sha256 = (value: string) => createHash('sha256').update(value, 'utf8').digest();\nconst verifyBearerToken = (provided: string, expectedList: string[]) => {\n  const providedHash = sha256(provided);\n  let valid = false;\n  for (const c of expectedList) if (timingSafeEqual(providedHash, sha256(c))) valid = true;\n  return valid;\n};\n\nexport function createAuthAndRateLimitMiddleware(windowMs = 60_000, maxRequests = 30) {\n  const hitsByTokenHash = new Map<string, number[]>();\n  return (req: Request, res: Response, next: NextFunction): void => {\n    /* ... validação Bearer -> 401 se falhar ... */\n    const tokenKey = sha256(token).toString('hex').slice(0, 16);\n    const now = Date.now();\n    const recent = (hitsByTokenHash.get(tokenKey) ?? []).filter((ts) => ts > now - windowMs);\n    if (recent.length >= maxRequests) {\n      const retryAfter = Math.max(1, Math.ceil((recent[0]! + windowMs - now) / 1000));\n      hitsByTokenHash.set(tokenKey, recent);\n      res.setHeader('Retry-After', String(retryAfter));\n      res.status(429).json({ jsonrpc: '2.0', error: { code: -32000, message: `Rate limit excedido (${maxRequests} req/${windowMs / 1000}s).` }, id: req.body?.id ?? null });\n      return;\n    }\n    recent.push(now); hitsByTokenHash.set(tokenKey, recent);\n    res.setHeader('X-RateLimit-Remaining', String(maxRequests - recent.length));\n    next();\n  };\n}",
+      "options": [
+        "`verifyBearerToken` percorre todos os tokens de `expectedList` sem *short-circuit* para manter tempo constante; em seguida, como `recent.length` (30) `>= 30`, o servidor retorna HTTP `429` com `Retry-After: 47` (`Math.ceil((10_000 + 60_000 - 23_000) / 1000)`) e payload JSON-RPC com código `-32000`, sem inserir `23_000` em `recent`.",
+        "`verifyBearerToken` executa `return true` no primeiro candidato compatível para economizar CPU, e o servidor retorna HTTP `401` com `Retry-After: 13`.",
+        "Como `recent[0]` é `10_000`, o filtro `ts > now - windowMs` descarta todos os timestamps anteriores e a 31ª requisição recebe HTTP `200` com `X-RateLimit-Remaining: 29`.",
+        "O servidor armazena o Bearer Token em texto claro como chave do `Map`, adiciona `23_000` a `recent` antes do `if` e responde HTTP `503` com `Retry-After: 60`."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Em `verifyBearerToken`, o loop `for (const c of expectedList)` não usa `return` antecipado para não vazar a posição ou a validade de candidatos pelo tempo de resposta. No Rate Limiter, `now - windowMs = 23_000 - 60_000 = -37_000`, portanto todos os 30 carimbos permanecem em `recent`; como `recent.length >= 30`, o cálculo de `retryAfter` é `Math.ceil((10_000 + 60_000 - 23_000) / 1000) = 47`, retornando HTTP `429`, `Retry-After: 47` e código JSON-RPC `-32000` sem registrar a requisição bloqueada em `recent`. A alternativa B erra o comportamento sem short-circuit, o status HTTP e a conta de `Retry-After`. A alternativa C calcula incorretamente o filtro da janela deslizante. A alternativa D erra a chave (`tokenKey` é prefixo hex de SHA-256), a ordem de `recent.push(now)` e o código HTTP.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#hardening-resources-prompts-tools-auth-ratelimit",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk#streamable-http",
+      "officialDocLabel": "MCP TypeScript SDK – Streamable HTTP Server Examples"
+    },
+    {
+      "id": "m03-s08-q12",
+      "sessionId": "3.8",
+      "subtopicTag": "Hardening do Servidor: Resources, Prompts, Tools Zod, Service Token e Rate Limit",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Qual vantagem matemática e operacional o *Sliding-Window Rate Limiter* definido por $C_{\\text{janela}}(k, t) = \\left| \\left\\{ \\tau_i \\in H_k : t - \\Delta t < \\tau_i \\le t \\right\\} \\right| < L_{\\max}$ apresenta sobre um contador simples por janela fixa de 1 minuto, e por que `hitsByTokenHash` é indexado por `sha256(token).slice(0, 16)`?",
+      "options": [
+        "Janelas fixas impedem qualquer rajada no minuto, enquanto a janela deslizante permite dobrar o limite na virada do minuto; já o truncamento SHA-256 serve para autenticar o token sem verificar a assinatura completa.",
+        "O modelo por janela deslizante descarta o histórico de timestamps para gastar menos RAM que dois inteiros, e o `slice(0, 16)` criptografa o endereço IP do cliente.",
+        "A janela deslizante impede o efeito de rajada dupla na fronteira de janelas fixas (ex.: $L_{\\max}$ requisições às 12:00:59 seguidas de mais $L_{\\max}$ às 12:01:01) ao avaliar exatamente os últimos $\\Delta t$ milissegundos móveis; e indexar por prefixo do hash SHA-256 evita manter segredos em texto claro na memória do `Map` em eventuais *heap dumps* ou logs.",
+        "A inequação garante que o servidor sempre execute pelo menos $L_{\\max}$ chamadas mesmo após o token ser revogado de `MCP_SERVICE_TOKENS`."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Em janelas fixas alinhadas ao relógio, um cliente pode enviar $L_{\\max}$ requisições no último segundo de um minuto e outras $L_{\\max}$ no primeiro segundo do minuto seguinte ($2 \\cdot L_{\\max}$ em 2 segundos). A janela deslizante contabiliza exatamente $(t - \\Delta t, t]$ eliminando essa brecha de fronteira, enquanto `tokenKey = sha256(token).toString('hex').slice(0, 16)` evita armazenar Bearer tokens em claro na memória indexada do `Map`. A alternativa A inverte a propriedade entre janela fixa e deslizante e confunde `tokenKey` com autenticação. A alternativa B descreve um contador de janela fixa, não o histórico de timestamps $\\tau_i \\in H_k$. A alternativa D é falsa porque `verifyBearerToken` roda antes do Rate Limiter e bloqueia tokens revogados com `401`.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#hardening-resources-prompts-tools-auth-ratelimit",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk#streamable-http",
+      "officialDocLabel": "MCP TypeScript SDK – Streamable HTTP Server Examples"
+    },
+    {
+      "id": "m03-s08-q13",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 2: Back-End Orquestrador (MCP Client + LLM) e Protocolo ReAct",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Na Etapa 2 do IncidentOps, qual é o papel arquitetural do serviço `ops-orchestrator` como **MCP Host** ao unir múltiplos MCP Servers a um modelo de linguagem?",
+      "options": [
+        "Substituir o LLM por um conjunto de rotas REST estáticas sem loop de raciocínio.",
+        "Instanciar clientes MCP distintos para servidores remotos (`StreamableHTTPClientTransport` com Bearer Token) e auxiliares locais (`StdioClientTransport`), consolidar o catálogo de tools/resources para o formato de *Function Calling* do LLM e conduzir o loop **ReAct** (*Thought $\\rightarrow$ Action $\\rightarrow$ Observation*) via SSE.",
+        "Expor diretamente a chave `OPENAI_API_KEY` para o front-end React para que o navegador abra conexões `StdioClientTransport` locais.",
+        "Executar o protocolo MCP apenas sobre WebSockets binários, descartando as `annotations` declaradas pelos servidores."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. O `ops-orchestrator` atua como MCP Host em Node.js: conecta-se simultaneamente via `StreamableHTTPClientTransport` (com `Authorization: Bearer`) ao servidor remoto `incidentops` e via `StdioClientTransport` a servidores locais como `postgres` ou `filesystem`, traduz suas capacidades para `ChatCompletionTool[]` do LLM e orquestra o ciclo ReAct (*Thought -> Action -> Observation*) emitindo eventos SSE. A alternativa A nega o uso do loop ReAct com LLM. A alternativa C é insegura e tecnicamente impossível no navegador (`stdio`). A alternativa D inventa WebSockets e descarta `annotations` essenciais ao HITL.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa2-backend-orquestrador-client-llm",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q14",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 2: Back-End Orquestrador (MCP Client + LLM) e Protocolo ReAct",
+      "cognitiveLevel": "architecture",
+      "difficulty": "foundation",
+      "question": "Qual risco surge quando um único MCP Host conecta múltiplos servidores independentes no mesmo agente — por exemplo, ambos expondo uma tool chamada `search` ou `query` — e como o `McpClientHub` resolve tanto a desambiguação quanto a política de aprovação humana?",
+      "options": [
+        "O risco é a corrupção do banco PostgreSQL pelo CSS do front-end; o `McpClientHub` resolve removendo todas as tools que tenham nome menor que 10 caracteres.",
+        "O risco é apenas estético; o `McpClientHub` renomeia todas as tools para `tool_1`, `tool_2` e libera execução automática para qualquer tool que tenha `description`.",
+        "O SDK oficial mescla automaticamente os corpos das duas funções `search` em um único handler JavaScript sem intervenção do Host.",
+        "O risco é a colisão de nomes no catálogo enviado ao LLM; o `McpClientHub` mantém um **Tool Namespace Registry** (`serverName__originalToolName`) e aplica política conservadora exigindo aprovação humana para toda ferramenta que não declarar explicitamente `readOnlyHint: true` ou que marcar `destructiveHint: true`."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Ao conectar vários servidores no mesmo agente, ferramentas com nomes idênticos colidiriam no mapa de despacho e na lista enviada ao LLM; prefixar como `serverName__originalToolName` (`incidentops__consultar_sla`, `postgres__query`) elimina colisões preservando o mapeamento para o servidor e nome originais. Além disso, a política conservadora garante que omissões de metadados ou flags destrutivas ativem `requiresHumanApproval: true`. As alternativas A, B e C são incorretas e contradizem o registro determinístico do `McpClientHub`.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa2-backend-orquestrador-client-llm",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q15",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 2: Back-End Orquestrador (MCP Client + LLM) e Protocolo ReAct",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Analise a implementação de `McpClientHub` em `mcp-hub.ts`. Qual comportamento exato ela produz ao conectar um servidor que não implementa `resources/list`, ao calcular `requiresHumanApproval` de uma ferramenta sem `annotations`, e ao executar uma chamada via `executeTool` cujo retorno tem `res.isError === true`?",
+      "codeSnippet": "for (const t of (await client.listTools()).tools) {\n  const namespacedName = `${cfg.name}__${t.name}`;\n  const safeReadOnly = t.annotations?.readOnlyHint === true && t.annotations?.destructiveHint !== true;\n  this.tools.set(namespacedName, {\n    namespacedName, serverName: cfg.name, originalName: t.name,\n    description: `[${cfg.name}] ${t.description ?? ''}`.trim(),\n    inputSchema: (t.inputSchema as Record<string, unknown>) ?? { type: 'object', properties: {} },\n    requiresHumanApproval: !safeReadOnly,\n  });\n}\ntry {\n  const { resources } = await client.listResources();\n  this.resources.push(...resources.map((r) => ({ serverName: cfg.name, uri: r.uri, name: r.name })));\n} catch { /* Servidores sem resources/list permanecem válidos */ }\n\nasync executeTool(namespacedName: string, args: Record<string, unknown>): Promise<string> {\n  const entry = this.tools.get(namespacedName);\n  const client = entry ? this.clients.get(entry.serverName) : undefined;\n  if (!entry || !client) throw new Error(`Ferramenta indisponível: ${namespacedName}`);\n  const res = await client.callTool({ name: entry.originalName, arguments: args });\n  const text = (res.content as Array<{ type: string; text?: string }>).filter((b) => b.type === 'text').map((b) => b.text).join('\\n');\n  return res.isError ? `[TOOL_ERROR] ${text}` : text;\n}",
+      "options": [
+        "O `try/catch` mantém o servidor funcional mesmo sem suporte a `resources/list`; uma tool sem `annotations` resulta em `safeReadOnly === false` (`requiresHumanApproval: true`); e `executeTool` traduz `namespacedName` para `entry.originalName` no `callTool` retornando o texto prefixado com `[TOOL_ERROR] ` quando `res.isError` é verdadeiro.",
+        "A ausência de `resources/list` aborta `connectServer` com exceção não tratada; uma tool sem `annotations` assume `requiresHumanApproval: false`; e `executeTool` envia `namespacedName` ao servidor remoto.",
+        "`executeTool` ignora blocos com `type === 'text'` e dispara `throw new Error()` sempre que `res.isError` for `true`.",
+        "`safeReadOnly` é verdadeiro se `destructiveHint` for omitido, mesmo quando `readOnlyHint` for `false` ou indefinido."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. O bloco `try/catch` em torno de `client.listResources()` tolera servidores que só expõem tools; na expressão `t.annotations?.readOnlyHint === true && t.annotations?.destructiveHint !== true`, a ausência de `annotations` avalia para `false`, definindo `requiresHumanApproval: true` (postura conservadora *fail-safe*); e `executeTool` invoca `client.callTool({ name: entry.originalName, arguments: args })` prefixando `[TOOL_ERROR] ` quando `res.isError` é verdadeiro para informar o LLM no loop ReAct. As alternativas B, C e D contradizem diretamente as expressões do código.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa2-backend-orquestrador-client-llm",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q16",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 2: Back-End Orquestrador (MCP Client + LLM) e Protocolo ReAct",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Observe o fluxo de pausa e retomada *Human-in-the-Loop* em `react-agent.ts`. O que ocorre quando o modelo solicita `incidentops__escalonar_incidente` (`requiresHumanApproval: true`) e o operador clica em **Rejeitar** (enviando `approved: false` para `POST /api/chat/approve`) ou deixa o timeout de `120_000` ms expirar?",
+      "codeSnippet": "const waitForDecision = (id: string, ms = 120_000) => new Promise<boolean>((resolve) => {\n  const timer = setTimeout(() => { pendingApprovals.delete(id); resolve(false); }, ms);\n  pendingApprovals.set(id, (ok) => { clearTimeout(timer); pendingApprovals.delete(id); resolve(ok); });\n});\n// Dentro do loop de msg.tool_calls:\nif (meta?.requiresHumanApproval) {\n  const approvalId = randomUUID();\n  emitSse(res, 'approval_required', { approvalId, toolName, serverName: meta.serverName, originalTool: meta.originalName, args });\n  observation = (await waitForDecision(approvalId)) ? await hub.executeTool(toolName, args) : '[REJECTED_BY_OPERATOR] Execução negada pelo operador.';\n} else {\n  observation = await hub.executeTool(toolName, args);\n}\nemitSse(res, 'tool_result', { step, toolName, output: observation });\nmessages.push({ role: 'tool', tool_call_id: call.id, content: observation });",
+      "options": [
+        "O loop chama `hub.executeTool` imediatamente em paralelo enquanto espera o operador responder para diminuir a latência.",
+        "O loop encerra o stream SSE com erro fatal HTTP 500 sem enviar qualquer mensagem `role: 'tool'` para o histórico do LLM.",
+        "O loop suspende antes de invocar `hub.executeTool`, emite o evento SSE `approval_required` com `approvalId` e, diante de `approved: false` ou timeout, define `observation` como `'[REJECTED_BY_OPERATOR] Execução negada pelo operador.'`, emitindo `tool_result` e adicionando a observação com `role: 'tool'` para que o LLM ajuste sua conclusão sem travar a sessão.",
+        "O timeout de 120 segundos resolve a `Promise` como `true`, aprovando automaticamente o escalonamento em caso de omissão humana."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Antes de executar `hub.executeTool`, o loop verifica `meta?.requiresHumanApproval`, gera um `approvalId = randomUUID()`, notifica o front-end via `emitSse(res, 'approval_required', ...)` e aguarda `waitForDecision(approvalId)`. Tanto a rejeição explícita quanto o `setTimeout` após `120_000` ms resolvem a promise com `false`, evitando a chamada ao servidor MCP e devolvendo a string `[REJECTED_BY_OPERATOR] Execução negada pelo operador.` como mensagem `role: 'tool'` no histórico do modelo para a próxima iteração. A alternativa A executaria a ação destrutiva sem permissão. A alternativa B quebraria o contrato de `tool_calls` da OpenAI e mataria o stream. A alternativa D inverte o `resolve(false)` seguro (*fail-closed*) do timeout.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa2-backend-orquestrador-client-llm",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q17",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 2: Back-End Orquestrador (MCP Client + LLM) e Protocolo ReAct",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Na síntese arquitetural ao final do capítulo, por que a implementação da Etapa 2 (`pendingApprovals = new Map()` + laço `for` em memória) é suficiente como orquestrador single-node, mas aponta para a necessidade de **LangGraph (`StateGraph`) com *checkpointers* e `interrupt()`** no Módulo 04?",
+      "options": [
+        "Porque o `Map` em memória reside no estado volátil de um único processo Node.js: um reinício do servidor durante a espera pela aprovação humana, a execução de subgrafos paralelos ou uma retomada determinística horas depois perdem o estado da conversa e os resolvers pendentes.",
+        "Porque o Node.js limita o tamanho máximo de qualquer `Map` a 2 chaves simultâneas em ambiente de produção.",
+        "Porque o `McpClientHub` só funciona em produção se todos os servidores MCP forem reescritos em Python dentro do LangGraph.",
+        "Porque o protocolo SSE impede que um servidor back-end envie mais de um evento `step` por requisição HTTP."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Conforme destacado na seção de síntese do capítulo, manter `pendingApprovals` e o histórico `messages` apenas em memória volátil de processo único torna o orquestrador vulnerável a reinicializações, balanceadores multi-instância e pausas humanas de longa duração; no Módulo 04, o `StateGraph` com *checkpointers* persistentes em banco e interrupções nativas (`interrupt()`) resolve persistência e retomada determinística sobre os mesmos servidores MCP. As alternativas B, C e D inventam limitações falsas de Node.js, SSE e reutilização dos servidores MCP.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa2-backend-orquestrador-client-llm",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q18",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 2: Back-End Orquestrador (MCP Client + LLM) e Protocolo ReAct",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise o trecho de `createOrchestratorRouter` em `react-agent.ts`. Quais são os comportamentos corretos para: (a) a inserção de `messages.push(msg)` antes do laço `for (const call of msg.tool_calls)`; (b) uma requisição `POST /api/chat/approve` enviada após a expiração do timer de 120s; e (c) o esgotamento do orçamento `maxSteps`?",
+      "codeSnippet": "router.post('/chat/approve', (req, res) => {\n  const { approvalId, approved } = req.body as { approvalId: string; approved: boolean };\n  const resolver = pendingApprovals.get(approvalId);\n  if (!resolver) { res.status(404).json({ error: 'Aprovação expirada ou inexistente.' }); return; }\n  resolver(Boolean(approved));\n  res.json({ ok: true, approvalId, approved: Boolean(approved) });\n});\n// No loop de /chat/stream:\nfor (let step = 1; step <= maxSteps; step++) {\n  emitSse(res, 'step', { step, maxSteps });\n  const resp = await openai.chat.completions.create({ model: 'gpt-4o', temperature: 0.1, messages, tools: llmTools });\n  const msg = resp.choices[0]?.message;\n  if (!msg) break;\n  messages.push(msg);\n  if (msg.content) emitSse(res, 'thought', { step, text: msg.content });\n  if (!msg.tool_calls?.length) { emitSse(res, 'final_answer', { answer: msg.content ?? '' }); return; }\n  for (const call of msg.tool_calls) { /* ... */ messages.push({ role: 'tool', tool_call_id: call.id, content: observation }); }\n}\nemitSse(res, 'final_answer', { answer: 'Orçamento de passos ReAct atingido.' });",
+      "options": [
+        "`messages.push(msg)` é opcional e redundante; um `approvalId` expirado retorna HTTP 200 `{ ok: true }`; e o estouro de `maxSteps` entra em loop infinito.",
+        "`messages.push(msg)` corrompe a API de Chat Completions pois mensagens do assistente não podem preceder mensagens `role: 'tool'`; o `POST /chat/approve` expirado retorna HTTP 401.",
+        "O estouro de `maxSteps` executa `escalonar_incidente` automaticamente no `finally { res.end(); }` sem aprovação.",
+        "`messages.push(msg)` preserva a mensagem `assistant` contendo `tool_calls` para que cada resposta `role: 'tool'` com `tool_call_id` seja válida na API do LLM; uma aprovação enviada após 120s não encontra o resolver (removido pelo `setTimeout`) e recebe HTTP `404`; e atingir `maxSteps` sem resposta final encerra o loop emitindo `final_answer` de orçamento atingido e fecha a resposta no `finally`."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Na API de Chat Completions, toda mensagem `role: 'tool'` com `tool_call_id` deve suceder imediatamente a mensagem `assistant` que declarou `tool_calls`, motivo pelo qual `messages.push(msg)` é indispensável. Quando o timer de 120s dispara, `pendingApprovals.delete(id)` remove a entrada, fazendo qualquer `POST /chat/approve` tardio cair em `if (!resolver)` com HTTP `404`. Por fim, ao sair do `for` após `maxSteps` iterações (default 6), o servidor emite `final_answer` informando o limite atingido e garante `res.end()` no `finally`. As alternativas A, B e C violam o contrato de mensagens de tool calling e os fluxos explícitos do código.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa2-backend-orquestrador-client-llm",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q19",
+      "sessionId": "3.8",
+      "subtopicTag": "Front-End UI Reativa com Ferramentas Conectadas e Confirmação Humana",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Qual princípio de design de interface orienta a construção do componente `IncidentOpsConsole.tsx` na Etapa 2?",
+      "options": [
+        "Ocultar completamente do operador quais ferramentas e resources estão conectados para simplificar a tela ao estilo de um chat em branco.",
+        "Permitir que o modelo execute ações de escrita destrutiva em segundo plano antes de exibir qualquer feedback visual ao usuário.",
+        "**Transparência e controle precedem autonomia**: mostrar antecipadamente as ferramentas e resources acoplados (distinguindo leitura automática de escrita crítica), transmitir cada passo ReAct em tempo real via SSE e apresentar um diálogo explícito de auditoria com *diff* dos argumentos antes do disparo de `client.callTool()`.",
+        "Exigir que o engenheiro de plantão digite o JSON-RPC 2.0 bruto manualmente no navegador a cada passo de triagem."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. O capítulo afirma textualmente que transparência e controle precedem autonomia no Front-End React: ao abrir a consola, o usuário visualiza o catálogo de tools e resources (diferenciando `Read-Only` de `Aprovação Humana`), acompanha raciocínios e retornos em streaming SSE e audita um diálogo explícito com os argumentos (`+ chave: valor`) antes de autorizar uma ação destrutiva. As alternativas A e B violam o princípio central do console HITL. A alternativa D contradiz a interface reativa automatizada.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#frontend-ui-confirmacao-humana",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q20",
+      "sessionId": "3.8",
+      "subtopicTag": "Front-End UI Reativa com Ferramentas Conectadas e Confirmação Humana",
+      "cognitiveLevel": "architecture",
+      "difficulty": "foundation",
+      "question": "Por que `IncidentOpsConsole.tsx` consome `/api/chat/stream` utilizando `fetch(..., { method: 'POST' })` combinado com `res.body.getReader()` e `TextDecoder` em vez da API nativa `EventSource` do navegador, e qual é a função da chamada `GET /api/capabilities` no `useEffect` inicial?",
+      "options": [
+        "Porque `EventSource` nativo suporta apenas requisições `GET` sem corpo JSON arbitrário (impedindo o envio de `{ userMessage }` no payload `POST`), enquanto `fetch` + `ReadableStream` lê os frames SSE em tempo real; e `GET /api/capabilities` carrega o snapshot de `tools` e `resources` conectados no `McpClientHub` para renderizar os badges na UI logo ao montar o componente.",
+        "Porque `EventSource` é bloqueado pelo React 18 em aplicações TypeScript e `GET /api/capabilities` envia o prompt do usuário automaticamente antes do submit.",
+        "Porque `fetch` + `getReader()` abre um pipe `stdio` direto entre o navegador e o banco PostgreSQL via WebAssembly.",
+        "Porque `EventSource` não suporta o cabeçalho `Content-Type: text/event-stream` e `/api/capabilities` serve apenas para autenticar Bearer tokens no servidor."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. A API nativa `EventSource` do browser é limitada ao verbo `GET`, impossibilitando o envio do corpo JSON `{ userMessage }` exigido por `POST /api/chat/stream`; por isso o front-end usa `fetch` com leitura incremental de `res.body.getReader()`. Paralelamente, `useEffect` consulta `/api/capabilities` no carregamento inicial para popular `tools` e `resources` exibidos como badges visuais de capacidade e nível de risco. As alternativas B, C e D contêm afirmações falsas sobre React, `stdio` no navegador e `EventSource`.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#frontend-ui-confirmacao-humana",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q21",
+      "sessionId": "3.8",
+      "subtopicTag": "Front-End UI Reativa com Ferramentas Conectadas e Confirmação Humana",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Analise o loop de leitura do stream SSE em `runTriage` dentro de `IncidentOpsConsole.tsx`. Por que o código mantém uma variável `buffer` acumuladora, faz `buffer.split('\\n\\n')` seguido de `buffer = frames.pop() ?? ''`, e usa `decoder.decode(value, { stream: true })`?",
+      "codeSnippet": "const reader = res.body!.getReader(), decoder = new TextDecoder();\nlet buffer = '';\nwhile (true) {\n  const { value, done } = await reader.read();\n  if (done) break;\n  buffer += decoder.decode(value, { stream: true });\n  const frames = buffer.split('\\n\\n');\n  buffer = frames.pop() ?? '';\n  for (const frame of frames) {\n    const ev = /^event:\\s*(.+)$/m.exec(frame)?.[1]?.trim(), raw = /^data:\\s*(.+)$/m.exec(frame)?.[1];\n    if (!ev || !raw) continue;\n    const data = JSON.parse(raw);\n    if (ev === 'thought') setLogs((p) => [...p, { title: `Raciocínio (Passo ${data.step})`, body: data.text }]);\n    if (ev === 'approval_required') setPending(data);\n    if (ev === 'tool_result') setLogs((p) => [...p, { title: `Retorno: ${data.toolName}`, body: data.output }]);\n    if (ev === 'final_answer') setLogs((p) => [...p, { title: 'Conclusão SRE', body: data.answer }]);\n  }\n}",
+      "options": [
+        "Para descartar propositalmente o último evento recebido do servidor a cada leitura do `reader` e evitar que `final_answer` seja exibido.",
+        "Porque pacotes TCP/HTTP do `ReadableStream` podem entregar um evento SSE ou um caractere UTF-8 multibyte dividido entre dois chunks consecutivos; `{ stream: true }` evita corrupção de UTF-8 na fronteira do chunk e `frames.pop() ?? ''` retém o fragmento incompleto até a chegada do delimitador `\\n\\n`, evitando falhas de `JSON.parse(raw)`.",
+        "Para converter o stream SSE em uma única string e só atualizar o estado `logs` depois que `done === true` terminar toda a resposta.",
+        "Porque cada `frame` separado por `\\n\\n` contém código TypeScript executável que precisa ser compilado em tempo real."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Em leituras de `ReadableStream`, as fronteiras de chunks de rede não respeitam fronteiras de mensagens SSE nem de sequências UTF-8 de múltiplos bytes (como acentos em português). Passar `{ stream: true }` ao `TextDecoder` preserva bytes pendentes entre chunks, enquanto `const frames = buffer.split('\\n\\n'); buffer = frames.pop() ?? '';` processa apenas quadros SSE completos terminados por `\\n\\n` e guarda o sufixo parcial no `buffer` para o próximo chunk, prevenindo `SyntaxError` no `JSON.parse(raw)`. As alternativas A, C e D interpretam incorretamente o funcionamento de `frames.pop()`, do streaming incremental e do payload JSON.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#frontend-ui-confirmacao-humana",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q22",
+      "sessionId": "3.8",
+      "subtopicTag": "Front-End UI Reativa com Ferramentas Conectadas e Confirmação Humana",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Examine os trechos de interface e controle de aprovação de `IncidentOpsConsole.tsx` abaixo. O que acontece na tela e na comunicação com o servidor quando `pending` está preenchido e o operador clica no botão **Aprovar Execução**?",
+      "codeSnippet": "async function decide(approved: boolean) {\n  if (!pending) return;\n  await fetch('/api/chat/approve', {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ approvalId: pending.approvalId, approved })\n  });\n  setPending(null);\n}\n// ...\n{pending && (\n  <div role=\"dialog\" className=\"rounded-lg border-2 border-amber-500 bg-amber-50 p-4\">\n    <h3 className=\"font-bold text-amber-950\">Confirmação Humana: {pending.serverName}/{pending.originalTool}</h3>\n    <div className=\"mt-2 rounded bg-white p-3 font-mono text-xs\">\n      {Object.entries(pending.args).map(([k, v]) => <div key={k} className=\"text-emerald-800\">+ {k}: {JSON.stringify(v)}</div>)}\n    </div>\n    <div className=\"mt-3 flex gap-3\">\n      <button onClick={() => void decide(true)} className=\"rounded bg-emerald-700 px-4 py-1.5 text-sm text-white\">Aprovar Execução</button>\n      <button onClick={() => void decide(false)} className=\"rounded bg-rose-700 px-4 py-1.5 text-sm text-white\">Rejeitar</button>\n    </div>\n  </div>\n)}",
+      "options": [
+        "O diálogo mostra todos os argumentos no formato `+ chave: valor`; ao clicar em **Aprovar Execução**, `decide(true)` envia `POST /api/chat/approve` com `{ approvalId, approved: true }`, limpa o estado `pending` fechando o diálogo, e o stream SSE original (ainda aberto em `runTriage`) passa a receber o evento `tool_result` com o resultado real da ferramenta executada pelo orquestrador.",
+        "`decide(true)` fecha o stream SSE de `/api/chat/stream` via `reader.cancel()` e abre uma nova conversa em `/api/capabilities`.",
+        "O botão envia a aprovação diretamente para o endpoint `/mcp` do `incident-mcp-server` na porta `3100`, ignorando o orquestrador.",
+        "`setPending(null)` executa antes do `await fetch(...)`, enviando `approvalId: undefined` no corpo da requisição POST."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Antes da decisão, o painel `role=\"dialog\"` exibe o servidor de origem, o nome da tool original e cada argumento formatado como `+ chave: valor`. Ao clicar em **Aprovar Execução**, `decide(true)` envia `{ approvalId: pending.approvalId, approved: true }` para `/api/chat/approve` (destravando `waitForDecision` no back-end) e só depois chama `setPending(null)`, permitindo que o leitor de stream em `runTriage` receba o `tool_result` e o `final_answer` seguintes. As alternativas B, C e D descrevem fluxos inexistentes ou ordem de execução falsa.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#frontend-ui-confirmacao-humana",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q23",
+      "sessionId": "3.8",
+      "subtopicTag": "Front-End UI Reativa com Ferramentas Conectadas e Confirmação Humana",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Como a UI `IncidentOpsConsole` e o back-end `react-agent` coordenam a pausa *Human-in-the-Loop* sobre o protocolo HTTP unidirecional do Server-Sent Events (SSE)?",
+      "options": [
+        "O SSE permite que o cliente envie payloads de aprovação de volta pela mesma resposta HTTP usando `res.write()` no navegador.",
+        "O navegador mantém aberta a conexão `POST /api/chat/stream` (que permanece suspensa no `await waitForDecision(approvalId)` do servidor após emitir `approval_required`) e dispara em paralelo uma segunda requisição HTTP independente `POST /api/chat/approve` para resolver a `Promise` correspondente e desbloquear o stream.",
+        "A UI fecha a aba do navegador e reabre via WebRTC para transmitir o clique de aprovação ao servidor.",
+        "O servidor envia todas as tools destrutivas antes do envio do prompt para que o usuário pré-aprove cegamente argumentos ainda desconhecidos."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Como um stream SSE flui apenas do servidor para o cliente, a arquitetura resolve a interação bidirecional usando dois canais HTTP coordenados pelo `approvalId`: a requisição `POST /api/chat/stream` fica aguardando a resolução da `Promise` em `pendingApprovals`, enquanto o clique do usuário dispara uma requisição separada `POST /api/chat/approve` que resolve aquela `Promise` e permite ao stream continuar emitindo `tool_result`. As alternativas A, C e D são tecnicamente falsas.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#frontend-ui-confirmacao-humana",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q24",
+      "sessionId": "3.8",
+      "subtopicTag": "Front-End UI Reativa com Ferramentas Conectadas e Confirmação Humana",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Considerando riscos de *Indirect Prompt Injection* em logs ou runbooks lidos durante a triagem de incidentes, por que a combinação de badges diferenciados por `requiresHumanApproval`, diálogo com *diff* explícito (`+ chave: valor`) e resolução humana fora do prompt do LLM constitui uma barreira efetiva no `IncidentOpsConsole`?",
+      "options": [
+        "Porque o Tailwind CSS sanitiza automaticamente instruções maliciosas contidas em strings JSON antes que o LLM as leia.",
+        "Porque `Object.entries(pending.args)` converte todas as chamadas `escalonar_incidente` em `consultar_sla` automaticamente.",
+        "Porque mesmo que um texto injetado tente induzir o LLM a acionar uma ferramenta destrutiva ou alterar `severidade`/`resumoTecnico` silenciosamente, o modelo não controla o gate `requiresHumanApproval` do `McpClientHub` nem pode forjar o `POST /api/chat/approve` — obrigando o operador a inspecionar servidor, tool e todos os argumentos antes de `client.callTool()` rodar.",
+        "Porque o botão **Rejeitar** reinicia todos os servidores MCP conectados e apaga os arquivos de log do disco."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Em segurança de agentes, prompts não devem arbitrar suas próprias permissões: a política de aprovação reside no `McpClientHub` (baseada nas `annotations` do servidor) e no bloqueio determinístico do loop ReAct até receber decisão humana via `/api/chat/approve`. Exibir `pending.serverName`, `pending.originalTool` e o diff integral de `pending.args` permite ao operador detectar argumentos adulterados por injeção indireta antes que qualquer efeito colateral aconteça. As alternativas A, B e D atribuem funções absurdas ao CSS, `Object.entries` e ao botão Rejeitar.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#frontend-ui-confirmacao-humana",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q25",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 3: Validação Multi-Client (MCP Inspector, Cursor) e Composição de MCPs",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Qual é o objetivo principal de utilizar o **MCP Inspector** (`npx @modelcontextprotocol/inspector`) antes e durante a validação de um servidor MCP em produção como o `incident-ops-mcp`?",
+      "options": [
+        "Treinar pesos do LLM localmente a partir do histórico de incidentes gravado nos runbooks.",
+        "Substituir o Express e o `StreamableHTTPServerTransport` em produção servindo tráfego externo de clientes finais.",
+        "Gerar automaticamente credenciais de banco PostgreSQL com permissão de superusuário para o agente.",
+        "Auditar visualmente e interativamente contratos JSON-RPC 2.0 (Resources, Prompts, Tools, esquemas Zod e cabeçalhos de transporte `stdio` ou Streamable HTTP) diretamente no servidor sem gastar tokens de LLM."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. O MCP Inspector é uma ferramenta oficial de depuração e auditoria que se conecta diretamente a servidores `stdio` ou HTTP remotos, permitindo listar e executar `resources`, `prompts` e `tools`, inspecionar payloads JSON-RPC e validar respostas de erro (como `isError: true`) com determinismo total e custo zero de tokens de inferência. As alternativas A, B e C atribuem papéis falsos à ferramenta.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa3-validacao-multi-client-composicao",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/tools/inspector",
+      "officialDocLabel": "MCP Inspector Tool Guide"
+    },
+    {
+      "id": "m03-s08-q26",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 3: Validação Multi-Client (MCP Inspector, Cursor) e Composição de MCPs",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "intermediate",
+      "question": "Ao compor servidores MCP no Cursor ou Windsurf na Etapa 3, por que a arquitetura evita transformar o `incident-ops` em um servidor monolítico que também lê logs em disco e consulta tabelas PostgreSQL?",
+      "options": [
+        "Porque o protocolo MCP só permite um máximo de 50 linhas de código por pacote npm publicado.",
+        "Porque compor servidores especializados independentes (`incident-ops` ao lado dos servidores oficiais `@modelcontextprotocol/server-postgres` com usuário `SELECT`-only e `@modelcontextprotocol/server-filesystem` escopado ao diretório de logs) preserva o desacoplamento, reutiliza implementações auditadas e aplica o princípio do menor privilégio por servidor.",
+        "Porque o Cursor não aceita que um servidor MCP remoto em HTTP seja usado junto com servidores locais em `stdio`.",
+        "Porque servidores monolíticos em Node.js não conseguem importar o pacote `zod` junto com drivers de banco de dados."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Em vez de reinventar clientes SQL e leitores de arquivos dentro do `incident-ops`, a composição multi-MCP no `.cursor/mcp.json` combina `incident-ops` (domínio de SLA/Runbook/Escalonamento via HTTP autenticado) com `@modelcontextprotocol/server-postgres` (credencial `readonly_ai` `SELECT`-only) e `@modelcontextprotocol/server-filesystem` (restrito a `/var/log/payments-api`), aplicando separação de responsabilidades e menor privilégio. As alternativas A, C e D afirmam restrições falsas — inclusive o `.cursor/mcp.json` do capítulo mistura exatamente um servidor HTTP (`url`) e dois servidores `stdio` (`command`/`args`).",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa3-validacao-multi-client-composicao",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/tools/inspector",
+      "officialDocLabel": "MCP Inspector Tool Guide"
+    },
+    {
+      "id": "m03-s08-q27",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 3: Validação Multi-Client (MCP Inspector, Cursor) e Composição de MCPs",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise os comandos do Roteiro 1 no MCP Inspector e o trace HTTP capturado ao testar rajadas contra o endpoint `/mcp`. Qual interpretação técnica está integralmente correta sobre o teste de transporte duplo e a resposta capturada?",
+      "codeSnippet": "npx @modelcontextprotocol/inspector node packages/incident-mcp-server/dist/entrypoints/stdio.js\nMCP_SERVICE_TOKENS=\"prod-sre-token-99\" PORT=3100 node packages/incident-mcp-server/dist/entrypoints/http.js\nnpx @modelcontextprotocol/inspector --transport http --server-url http://127.0.0.1:3100/mcp --header \"Authorization: Bearer prod-sre-token-99\"\n\n# Resposta capturada após >30 req/min:\nHTTP/1.1 429 Too Many Requests\nRetry-After: 47\nContent-Type: application/json\n\n{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"Rate limit excedido (30 req/60s).\"},\"id\":1}",
+      "options": [
+        "O mesmo código-fonte compilado em `dist/` é validado nos dois transportes sem alterações de domínio; a flag `--header` injeta o Bearer Service Token exigido pelo middleware `timingSafeEqual`; e, ao exceder 30 requisições em 60s, o servidor responde com status HTTP `429`, cabeçalho `Retry-After: 47` indicando os segundos restantes até expirar a requisição mais antiga da janela e erro JSON-RPC `-32000` preservando o `\"id\": 1` da requisição.",
+        "O comando `--transport http` executa o entrypoint `stdio.js` via pipe interno e o código `-32000` indica que o JSON enviado no corpo está com erro de sintaxe.",
+        "O cabeçalho `Retry-After: 47` informa que 47 sessões simultâneas foram abertas com sucesso no servidor e a requisição foi executada em fila assíncrona.",
+        "A presença de `\"id\": 1` na resposta `429` prova que o middleware ignorou o cabeçalho `Authorization` e respondeu como transporte `stdio`."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. O Roteiro 1 valida exatamente o mesmo pacote compilado (`packages/incident-mcp-server/dist/...`) primeiro via `stdio.js` e depois via `http.js` protegido por `MCP_SERVICE_TOKENS`. Na segunda conexão, `--transport http`, `--server-url` e `--header` configuram o Inspector como cliente Streamable HTTP autenticado. O trace mostra a resposta esperada do middleware quando a cota de 30 req/60s é excedida: HTTP `429 Too Many Requests`, `Retry-After: 47` calculado pela expiração da requisição mais antiga e envelope JSON-RPC `2.0` com código de erro de servidor `-32000` correlacionado ao `id: 1`. As alternativas B, C e D distorcem o significado das flags, do header `Retry-After` e do código `-32000`.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa3-validacao-multi-client-composicao",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/tools/inspector",
+      "officialDocLabel": "MCP Inspector Tool Guide"
+    },
+    {
+      "id": "m03-s08-q28",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 3: Validação Multi-Client (MCP Inspector, Cursor) e Composição de MCPs",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Examine a configuração `.cursor/mcp.json` utilizada para compor três servidores MCP na IDE. Quais medidas de segurança e portabilidade estão implementadas diretamente nesse manifesto?",
+      "codeSnippet": "{\n  \"mcpServers\": {\n    \"incident-ops\": {\n      \"url\": \"http://127.0.0.1:3100/mcp\",\n      \"headers\": { \"Authorization\": \"Bearer ${env:INCIDENT_MCP_TOKEN}\" }\n    },\n    \"postgres-observability\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@modelcontextprotocol/server-postgres\", \"postgresql://readonly_ai:${env:PG_RO_PASS}@127.0.0.1:5432/telemetry\"]\n    },\n    \"service-logs-fs\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@modelcontextprotocol/server-filesystem\", \"/var/log/payments-api\"]\n    }\n  }\n}",
+      "options": [
+        "Os segredos de API e banco ficam versionados em texto puro no Git dentro do JSON, e `service-logs-fs` concede acesso de leitura e escrita a todo o sistema de arquivos a partir da raiz `/`.",
+        "`incident-ops` roda via subprocesso `npx` em `stdio`, enquanto `postgres-observability` e `service-logs-fs` expõem portas HTTP públicas sem autenticação.",
+        "As credenciais sensíveis são injetadas por variáveis de ambiente (`${env:INCIDENT_MCP_TOKEN}` e `${env:PG_RO_PASS}`) em vez de hardcoded no arquivo; `incident-ops` conecta via Streamable HTTP autenticado por Bearer Token enquanto os outros dois rodam localmente via `stdio` (`command`/`args`), com escopo restrito a usuário `readonly_ai` no PostgreSQL e apenas ao diretório `/var/log/payments-api` no filesystem.",
+        "O manifesto instrui o Cursor a executar `DROP TABLE` automático na base `telemetry` sempre que o agente detectar erro HTTP 502."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. O manifesto `.cursor/mcp.json` combina transporte remoto (`url` + `headers` Bearer) para `incident-ops` e transporte local `stdio` (`command`/`args`) para os dois servidores oficiais auxiliares. Além disso, evita commitar segredos no repositório usando placeholders `${env:...}`, usa a conta `readonly_ai` (`SELECT`-only) no PostgreSQL e confina `@modelcontextprotocol/server-filesystem` ao caminho `/var/log/payments-api`. As alternativas A, B e D contradizem diretamente os valores presentes no JSON.",
+      "chapterAnchor": "cap-08-hands-on-mcp-producao-fullstack#etapa3-validacao-multi-client-composicao",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/client",
+      "officialDocLabel": "MCP Quickstart for Client Developers"
+    },
+    {
+      "id": "m03-s08-q29",
+      "sessionId": "3.8",
+      "subtopicTag": "Etapa 1: MCP Server em Produção com Transporte Duplo (stdio e Streamable HTTP)",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "foundation",
+      "question": "Por que a função de auditoria logMcpAuditSafely() escreve exclusivamente em process.stderr em vez de usar console.log() em um MCP Server que suporta transporte stdio?",
+      "options": [
+        "Porque no transporte stdio o canal stdout é reservado exclusivamente para o framing JSON-RPC 2.0; qualquer saída de log em stdout corrompe o protocolo e desconecta o MCP Client.",
+        "Porque o Node.js bloqueia console.log() quando o SDK MCP está importado.",
+        "Porque process.stderr criptografa automaticamente os logs com TLS 1.3.",
+        "Porque logs em stderr não consomem espaço em disco no servidor."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "No transporte stdio, toda mensagem JSON-RPC trafega por stdin/stdout. Imprimir logs de texto ou JSON de auditoria em stdout quebra o parser do cliente MCP (Cursor, Claude Desktop, Inspector).",
+      "chapterAnchor": "laboratorio-de-engenharia-checklist-de-hardening-full-stack-antes-do-deploy-em-producao",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/transports#standard-input-output-stdio",
+      "officialDocLabel": "MCP Docs — stdio Transport & Logging"
+    },
+    {
+      "id": "m03-s08-q30",
+      "sessionId": "3.8",
+      "subtopicTag": "Front-End UI Reativa com Ferramentas Conectadas e Confirmação Humana",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Como metadados de anotação nas tools MCP (como readOnlyHint e destructiveHint) melhoram simultaneamente segurança e UX em um aplicativo full-stack com Human-in-the-Loop?",
+      "options": [
+        "Permitem que o cliente e a UI exijam confirmação humana explícita apenas para mutações sensíveis ou destrutivas, enquanto consultas somente leitura executam de forma ágil sem fadiga de aprovação.",
+        "Substituem completamente a necessidade de autenticação OAuth 2.1 no servidor.",
+        "Impedem o LLM de ler a descrição da ferramenta antes de chamá-la.",
+        "Convertem automaticamente todas as chamadas destrutivas em operações de leitura."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Distinguir tools somente leitura de tools mutáveis/destrutivas evita approval fatigue (o usuário aprovar tudo sem ler) e concentra o controle humano significativo onde há impacto real.",
+      "chapterAnchor": "laboratorio-de-engenharia-checklist-de-hardening-full-stack-antes-do-deploy-em-producao",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification/2025-03-26/server/tools#tool-annotations",
+      "officialDocLabel": "MCP Specification — Tool Annotations"
+    }
+  ]
+}

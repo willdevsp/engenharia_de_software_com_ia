@@ -1,0 +1,547 @@
+{
+  "sessionId": "3.5",
+  "moduleId": 3,
+  "title": "Prova da Sessão 3.5 — Transformando sua Empresa em um \"MCP\" (AI-Ready Enterprise)",
+  "questions": [
+    {
+      "id": "m03-s05-q01",
+      "sessionId": "3.5",
+      "subtopicTag": "O Paradigma AI-Ready Enterprise e Exposição de Domínios Internos",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Na jornada de maturidade de IA corporativa descrita no capítulo, qual gargalo operacional caracteriza o **Estágio 1 (Chatbots Isolados)** e qual passivo arquitetural surge quando times tentam superá-lo apenas com o **Estágio 2 (Integrações Ponto a Ponto)**?",
+      "options": [
+        "No Estágio 1 o custo por token de entrada é nulo; no Estágio 2 o uso de JSON-RPC 2.0 impede conexões entre times.",
+        "No Estágio 1 os colaboradores atuam como roteadores manuais ('humano no Ctrl+C/Ctrl+V') entre CRM, Billing, Suporte e o chat; no Estágio 2, cada agente acopla schemas de Function Calling diretamente a APIs REST distintas, recaindo no problema de manutenção $N \\times M$.",
+        "No Estágio 1 os chatbots já executam transações autônomas em ERPs via OAuth 2.1; no Estágio 2 o sistema passa a depender obrigatoriamente de treinamento de LLMs proprietários.",
+        "No Estágio 1 o MCP Gateway centraliza todas as ferramentas; no Estágio 2 apenas IDEs conseguem consumir o catálogo corporativo."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. No Estágio 1 (Chatbots Isolados), a interface conversacional fica desconectada do estado transacional dos sistemas internos, obrigando o colaborador a copiar IDs, faturas, chamados e logs manualmente para o prompt. Ao tentar automatizar sem um protocolo padrão (Estágio 2), cada aplicação ou agente escreve conectores e schemas proprietários contra APIs REST distintas, reproduzindo o acoplamento $N \\times M$ que o Plano de Contexto MCP do Estágio 3 elimina. A alternativa A é falsa porque chatbots consomem tokens normalmente e JSON-RPC 2.0 é justamente a base do MCP no Estágio 3. A alternativa C inverte os estágios e inventa exigência de treinar LLMs próprios. A alternativa D confunde o Estágio 1 com a topologia avançada de MCP Gateway.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#paradigma-ai-ready-enterprise-dominios",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q02",
+      "sessionId": "3.5",
+      "subtopicTag": "O Paradigma AI-Ready Enterprise e Exposição de Domínios Internos",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Qual é a relação arquitetural correta entre o `AiGateway` hexagonal construído na Sessão 2.6 e o **Plano de Contexto MCP** introduzido na Sessão 3.5?",
+      "options": [
+        "O Plano de Contexto MCP substitui completamente o `AiGateway`, pois servidores MCP executam diretamente a inferência de modelos fundacionais sem chamar APIs da OpenAI ou do Gemini.",
+        "Ambos resolvem exclusivamente o *egress* de inferência entre provedores de LLM, diferenciando-se apenas porque o MCP usa GraphQL em vez de JSON.",
+        "Eles são complementares em direções opostas: o `AiGateway` desacopla o *egress* de inferência (OpenAI vs. Gemini) dentro de uma aplicação, enquanto o Plano de Contexto MCP desacopla o *ingress* de contexto entre múltiplos Hosts (IDEs, agentes, apps) e os domínios internos via descoberta dinâmica (`tools/list`, `resources/list`, `prompts/list`) e *Ubiquitous Language*.",
+        "O `AiGateway` serve apenas para consumo em navegadores client-side, enquanto o Plano de Contexto MCP é restrito a scripts batch noturnos sem suporte a IDEs."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme o quadro comparativo do capítulo, o `AiGateway` (Sessão 2.6) protege a fronteira de saída (*egress*) da inferência de um back-end contra o acoplamento a SDKs de provedores de LLM, com reuso restrito àquela aplicação e descoberta estática. Já o Plano de Contexto MCP (Sessão 3.5) padroniza o *ingress* de contexto de sistemas internos para qualquer Host compatível (IDEs/Copilots, agentes internos e apps corporativos), com descoberta dinâmica via JSON-RPC 2.0 (`tools/list`, `resources/list`, `prompts/list`) e contratos baseados em *Ubiquitous Language*. A alternativa A é falsa porque servidores MCP fornecem contexto e capacidades, não substituem a camada de inferência do LLM. A alternativa B erra a direção do desacoplamento e o formato de protocolo (MCP usa JSON-RPC 2.0, não GraphQL). A alternativa D inverte o uso de ambos os padrões.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#paradigma-ai-ready-enterprise-dominios",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q03",
+      "sessionId": "3.5",
+      "subtopicTag": "O Paradigma AI-Ready Enterprise e Exposição de Domínios Internos",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Por que consolidar toda a empresa em um único **Monolito Enterprise MCP Server** falha rapidamente em organizações reais?",
+      "options": [
+        "Devido ao acoplamento organizacional entre times com cadências distintas de deploy, à colisão de *Ubiquitous Language* (ex.: 'Conta' significa relacionamento no CRM, CNPJ/entidade fiscal no Billing e `tenant_id` no Analytics) e à explosão do raio de impacto (*blast radius*), na qual uma falha em logs pode derrubar operações financeiras.",
+        "Porque a especificação MCP limita cada servidor a exatamente uma única ferramenta e um único recurso por processo Node.js.",
+        "Porque o protocolo JSON-RPC 2.0 não suporta múltiplos handlers assíncronos no mesmo servidor HTTP.",
+        "Porque servidores MCP monolíticos forçam todos os usuários a utilizarem o transporte `stdio` local em vez de `Streamable HTTP`."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. O capítulo aponta exatamente três razões estruturais contra o Monolito Enterprise MCP Server: (1) acoplamento organizacional entre equipes de domínios diferentes com ciclos de release independentes; (2) colisão semântica de *Ubiquitous Language* (o conceito 'Conta' muda de significado e invariantes entre CRM, Billing e Analytics); e (3) aumento crítico do *blast radius*, no qual um bug ou pico de memória em telemetria derruba o servidor de faturamento. A alternativa B é falsa; o MCP suporta dezenas de primitivas em um servidor. A alternativa C é falsa porque JSON-RPC 2.0 suporta multiplexação e chamadas assíncronas concorrentes. A alternativa D é falsa; a escolha entre `stdio` e `Streamable HTTP` independe de o servidor ser monolítico ou modular por domínio.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#paradigma-ai-ready-enterprise-dominios",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q04",
+      "sessionId": "3.5",
+      "subtopicTag": "O Paradigma AI-Ready Enterprise e Exposição de Domínios Internos",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Como a combinação de **Domain-Driven Design (DDD)** e **Capability-Based Enterprise** viabiliza fluxos corporativos transversais em uma sessão de agente sem acoplar os sistemas legados entre si?",
+      "options": [
+        "Cada tabela do banco legado é replicada via CDC para um único banco SQLite embutido dentro do IDE do colaborador antes da sessão iniciar.",
+        "Um único servidor MCP conecta-se diretamente aos bancos de produção de CRM, Billing e Analytics fazendo `JOIN` SQL entre esquemas distintos na mesma query.",
+        "Todos os sistemas legados precisam ser reescritos em TypeScript puro para remover quaisquer referências a bancos relacionais antes de adotar MCP.",
+        "Cada *Bounded Context* maduro publica seu próprio servidor MCP atuando como *Anti-Corruption Layer* (ACL) que oculta colunas opacas de ERPs/bancos (`tb_fat_nr_seq_01`), enquanto o Host negocia capacidades no handshake `initialize` e o agente compõe CRM, Billing, Suporte e Analytics na mesma sessão sem acoplamento direto entre esses domínios."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Aplicando DDD, cada *Bounded Context* expõe seu próprio MCP Server que funciona como Camada Anticorrupção (ACL) sobre ERPs e bancos relacionais legados, impedindo o vazamento de nomes internos opacos. No protocolo MCP, durante o handshake `initialize`, cliente e servidor negociam capacidades (`resources`, `tools`, `prompts`), permitindo que um agente de retenção combine dados de CRM, Billing, Suporte e Analytics na mesma sessão sem criar dependências ponto a ponto entre esses sistemas. A alternativa A descreve sincronização local inviável e insegura. A alternativa B recria o acoplamento de banco compartilhado e o monolito. A alternativa C nega o próprio propósito da ACL, que encapsula legados sem exigir reescrita total prévia.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#paradigma-ai-ready-enterprise-dominios",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q05",
+      "sessionId": "3.5",
+      "subtopicTag": "O Paradigma AI-Ready Enterprise e Exposição de Domínios Internos",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Analise a função `toBillingInvoiceSummary` abaixo, posicionada na fronteira do **Billing Server**. Sob a perspectiva de *Bounded Contexts* de DDD e *Anti-Corruption Layer* (ACL), por que essa projeção fortalece o Plano de Contexto MCP em comparação a retornar a linha bruta do ERP?",
+      "codeSnippet": "interface LegacyErpInvoiceRow {\n  tb_fat_nr_seq_01: string;\n  cd_cta_sap_99: string;\n  vl_sdo_cr_ctv: number;\n  cd_moeda_iso_num: number; // 986 = BRL, 840 = USD\n  st_blq_fis: 'S' | 'N';\n}\n\nexport interface BillingInvoiceSummary {\n  invoiceId: string;\n  accountId: string;\n  refundableBalanceCents: number;\n  currency: 'BRL' | 'USD';\n  isCreditBlocked: boolean;\n}\n\nexport function toBillingInvoiceSummary(row: LegacyErpInvoiceRow): BillingInvoiceSummary {\n  return {\n    invoiceId: `inv_${row.tb_fat_nr_seq_01}`,\n    accountId: `acc_${row.cd_cta_sap_99}`,\n    refundableBalanceCents: Math.trunc(row.vl_sdo_cr_ctv),\n    currency: row.cd_moeda_iso_num === 840 ? 'USD' : 'BRL',\n    isCreditBlocked: row.st_blq_fis === 'S',\n  };\n}",
+      "options": [
+        "Ela força o LLM a memorizar códigos ISO numéricos (`840`, `986`) para que o modelo economize memória RAM no processo Node.js.",
+        "Ela traduz colunas físicas opacas de ERP (`tb_fat_nr_seq_01`, `cd_moeda_iso_num`, `st_blq_fis`) para *Ubiquitous Language* semântica e tipada na fronteira da ACL, evitando que o LLM alucine flags legadas ou que alterações internas no banco do ERP quebrem prompts e agentes consumidores.",
+        "Ela transforma uma operação de escrita transacional em leitura anônima para dispensar qualquer validação de saldo no servidor.",
+        "Ela acopla diretamente o CRM Server ao esquema físico do SAP para eliminar a necessidade de um servidor MCP dedicado para Billing."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. A função `toBillingInvoiceSummary` materializa a *Anti-Corruption Layer* (ACL) na fronteira do *Bounded Context* de Billing: códigos físicos crípticos de ERP (`tb_fat_nr_seq_01`, `cd_cta_sap_99`, `840`, `'S'/'N'`) são convertidos em atributos explícitos da Linguagem Ubíqua (`invoiceId`, `accountId`, `refundableBalanceCents`, `currency: 'BRL' | 'USD'`, `isCreditBlocked`). Assim, nem os LLMs precisam adivinhar o significado de siglas internas, nem uma futura migração do ERP quebra os contratos expostos via MCP. A alternativa A é oposta ao objetivo do código, que justamente elimina o código numérico `840`/`986`. A alternativa C é falsa; trata-se apenas de mapeamento de leitura. A alternativa D contradiz a separação por domínio.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#paradigma-ai-ready-enterprise-dominios",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q06",
+      "sessionId": "3.5",
+      "subtopicTag": "Mapeando Domínios Corporativos via MCP: CRM, Billing, Suporte e Analytics",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Ao modelar os servidores corporativos de CRM, Billing, Suporte e Analytics, qual critério oficial distingue quando expor uma capacidade como **Resource**, **Tool** ou **Prompt** no protocolo MCP?",
+      "options": [
+        "Resources são controlados pelo LLM para executar mutações no banco; Tools são arquivos estáticos lidos pelo usuário; Prompts são endpoints REST de webhook.",
+        "Tools servem apenas para leitura sem parâmetros; Resources são usados exclusivamente para envio de e-mails e estornos; Prompts são logs binários do gateway.",
+        "Resources são controlados pelo Host/Aplicação (dados somente leitura determinísticos por URI); Tools são controladas pelo Modelo/LLM (consultas filtráveis ou ações com efeitos colaterais validadas por JSON Schema); e Prompts são controlados pelo Usuário (receitas padronizadas / *slash commands* que orquestram Resources e Tools).",
+        "A escolha é puramente estética e não altera se o modelo precisa inferir argumentos ou se o Host anexa o conteúdo deterministicamente."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. O critério arquitetural do MCP baseia-se no agente controlador da primitiva: **Resources** (controlados pelo Host/Aplicação) expõem dados determinísticos e somente leitura via URIs como `crm://accounts/{accountId}/profile-360` sem exigir inferência de parâmetros complexos pelo LLM; **Tools** (controladas pelo Modelo/LLM) permitem buscas dinâmicas e ações de negócio validadas via JSON Schema; e **Prompts** (controlados pelo Usuário) encapsulam fluxos auditáveis via *slash commands* como `/auditar-divergencia-cobranca`. As alternativas A e B invertem as definições de controle e efeito colateral. A alternativa D ignora o impacto direto dessa separação no consumo de tokens e no determinismo.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#mapeando-dominios-crm-billing-suporte-analytics",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q07",
+      "sessionId": "3.5",
+      "subtopicTag": "Mapeando Domínios Corporativos via MCP: CRM, Billing, Suporte e Analytics",
+      "cognitiveLevel": "architecture",
+      "difficulty": "foundation",
+      "question": "Considerando a matriz arquitetural dos quatro domínios centrais (CRM, Billing, Suporte e Analytics) e seus respectivos guardrails de dados & PII, qual associação abaixo segue integralmente o padrão definido no capítulo?",
+      "options": [
+        "O **Billing Server** (`billing__*`) proíbe PAN/CVV e dados bancários, expressa valores monetários em centavos inteiros + código ISO-4217 e expõe URIs como `billing://invoices/{invoiceId}/summary`; o **Suporte Server** mascara tokens `Bearer`, chaves de API e senhas coladas em tickets.",
+        "O **CRM Server** (`crm__*`) deve retornar CPF, RG e senha do portal do cliente em `crm://accounts/{accountId}/profile-360` para agilizar a verificação.",
+        "O **Analytics Server** (`analytics__*`) deve expor `userEmail` em texto claro e o IPv4 completo do cliente para facilitar postmortems rápidos.",
+        "O **Billing Server** deve representar valores monetários como strings formatadas com símbolos locais (`R$ 120,50`) e incluir o número completo do cartão em `billing://subscriptions/{accountId}/entitlements`."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Conforme a matriz da Seção 2.2: o CRM oculta CPF/RG expondo apenas cargo, nome corporativo e histórico comercial; o Billing proíbe PAN/CVV e dados bancários e padroniza valores em centavos inteiros + ISO-4217; o Suporte mascara tokens `Bearer`, chaves de API e senhas em threads de tickets; e o Analytics opera com Zero PII. A alternativa B viola o guardrail do CRM (exposição de CPF/RG). A alternativa C viola o guardrail de Zero PII do Analytics (que exige `actorHash` HMAC e truncamento `/16`). A alternativa D viola o formato numérico seguro (centavos inteiros + ISO-4217) e a proibição de dados de cartão no Billing.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#mapeando-dominios-crm-billing-suporte-analytics",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q08",
+      "sessionId": "3.5",
+      "subtopicTag": "Mapeando Domínios Corporativos via MCP: CRM, Billing, Suporte e Analytics",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise a função `sanitizeTelemetrySample` de `src/domains/analytics/analytics-server.ts` abaixo. Para a entrada `{ eventId: 'evt_9912', userEmail: 'maria.silva@cliente.com.br', clientIp: '187.45.22.109', errorMessage: 'Timeout Bearer eyJhbGciOiJIUzI1NiJ9.abc CPF 123.456.789-00' }`, qual combinação de proteções essa Camada Anticorrupção entrega simultaneamente?",
+      "codeSnippet": "const HMAC_KEY = process.env.ANALYTICS_HMAC_KEY ?? \"rotate-in-vault\";\n\nfunction sanitizeTelemetrySample(raw: RawTelemetryEvent) {\n  const actorHash = createHmac(\"sha256\", HMAC_KEY)\n    .update(raw.userEmail.toLowerCase())\n    .digest(\"hex\")\n    .slice(0, 12);\n  const safeError = raw.errorMessage\n    ?.replace(/Bearer\\s+[A-Za-z0-9\\-._~+/]+=*/gi, \"Bearer [REDACTED]\")\n    .replace(/\\b\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}\\b/g, \"[CPF_REDACTED]\")\n    .slice(0, 240);\n\n  return {\n    eventId: raw.eventId,\n    actorHash: `usr_${actorHash}`,\n    ipSubnet: `${raw.clientIp.split(\".\").slice(0, 2).join(\".\")}.0.0/16`,\n    feature: raw.feature,\n    latencyMs: raw.latencyMs,\n    safeError,\n  };\n}",
+      "options": [
+        "Descriptografa o JWT `Bearer` no servidor de Analytics, retorna o CPF mascarado apenas nos últimos dois dígitos e preserva o IP `187.45.22.109` exato para geolocalização.",
+        "Usa HMAC-SHA256 simples sem chave secreta para permitir que qualquer agente reverta `usr_...` ao e-mail original `maria.silva@cliente.com.br` quando necessário.",
+        "Remove completamente a capacidade de correlacionar múltiplos eventos do mesmo usuário na janela de 30 dias, gerando um UUID aleatório a cada chamada.",
+        "Gera um pseudônimo determinístico `usr_<12-hex>` resistente a ataques de dicionário (via HMAC com chave secreta), trunca o IP para `187.45.0.0/16`, redige o JWT (`Bearer [REDACTED]`) e o CPF (`[CPF_REDACTED]`), e limita `safeError` a 240 caracteres contendo o raio de impacto de *Indirect Prompt Injection* em logs."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Na projeção de `analytics-server.ts`, `createHmac('sha256', HMAC_KEY)` com e-mail normalizado permite agrupar eventos repetidos do mesmo ator de forma determinística, porém sem vazar o e-mail e protegendo contra reversão por força bruta caso alguém teste e-mails conhecidos (vantagem do HMAC com chave secreta sobre hash SHA-256 simples). Além disso, `ipSubnet` resulta em `187.45.0.0/16`, as expressões regulares substituem tokens `Bearer` e CPFs por marcadores `[REDACTED]`/`[CPF_REDACTED]`, e `.slice(0, 240)` trunca mensagens controladas pelo usuário final reduzindo espaço para payloads extensos de *Indirect Prompt Injection*. A alternativa A descreve comportamentos que o código elimina. A alternativa B confunde HMAC com função reversível ou hash sem chave. A alternativa C erra ao dizer que é um UUID aleatório, pois HMAC sobre a mesma entrada com a mesma chave é determinístico.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#mapeando-dominios-crm-billing-suporte-analytics",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools#best-practices",
+      "officialDocLabel": "MCP Server Design Best Practices"
+    },
+    {
+      "id": "m03-s05-q09",
+      "sessionId": "3.5",
+      "subtopicTag": "Mapeando Domínios Corporativos via MCP: CRM, Billing, Suporte e Analytics",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Por que o **Analytics Server** modela `analytics://tenants/{tenantId}/health-metrics` como um **Resource** e `postmortem-degradacao-tenant` como um **Prompt**, em vez de expor tudo exclusivamente como **Tools** livres para o LLM decidir?",
+      "options": [
+        "Porque o `@modelcontextprotocol/sdk` não permite registrar `Tools` e `Resources` no mesmo processo de servidor MCP.",
+        "Porque expor dados determinísticos endereçáveis por URI como `Resource` permite ao Host anexá-los ao contexto sem desperdiçar raciocínio do LLM inferindo filtros complexos, enquanto o `Prompt` padroniza um ritual auditável pelo usuário combinando leitura do Resource e chamada da Tool semântica `analytics__diagnosticar_risco_churn`.",
+        "Porque `Prompts` ignoram completamente o schema de entrada e são executados automaticamente no banco de dados sem passar pelo modelo.",
+        "Porque `Resources` são mutáveis e permitem que o cliente execute `DELETE` diretamente sobre métricas de telemetria."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Conforme a Seção 2.1 e o `analytics-server.ts`, distribuir capacidades entre as 3 primitivas reduz sobrecarga de ferramentas no LLM: `Resources` fornecem leituras determinísticas por URI controladas pelo Host/Aplicação, evitando chamadas exploratórias desnecessárias de tools; e `Prompts` entregam fluxos organizacionais padronizados e auditáveis que guiam o modelo na sequência exata (ler `health-metrics` + acionar `analytics__diagnosticar_risco_churn`). A alternativa A é falsa (`McpServer` suporta todas as primitivas simultaneamente). A alternativa C é falsa porque `Prompts` aceitam `argsSchema` validado com Zod e retornam mensagens para o LLM. A alternativa D é falsa porque `Resources` são estritamente somente leitura.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#mapeando-dominios-crm-billing-suporte-analytics",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q10",
+      "sessionId": "3.5",
+      "subtopicTag": "Mapeando Domínios Corporativos via MCP: CRM, Billing, Suporte e Analytics",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Observe o trecho de `createAnalyticsMcpServer()` em `src/domains/analytics/analytics-server.ts`. Qual afirmação descreve com precisão o comportamento de `ResourceTemplate` e de `registerPrompt` nessa implementação?",
+      "codeSnippet": "server.registerResource(\n  \"tenant-health-metrics\",\n  new ResourceTemplate(\"analytics://tenants/{tenantId}/health-metrics\", { list: undefined }),\n  { title: \"Saúde do Tenant (30d)\", description: \"Métricas agregadas e logs anonimizados sem PII.\", mimeType: \"application/json\" },\n  async (uri, { tenantId }) => {\n    const projection = { tenantId: String(tenantId), windowDays: 30, activeSeatsRatio: 0.41, p95LatencyMs: 1380, errorRatePct: 2.84 };\n    return { contents: [{ uri: uri.href, mimeType: \"application/json\", text: JSON.stringify(projection, null, 2) }] };\n  }\n);\n\nserver.registerPrompt(\n  \"postmortem-degradacao-tenant\",\n  {\n    title: \"Postmortem de Degradação por Tenant\",\n    description: \"Cruza métricas anonimizadas e risco de churn sem expor dados pessoais.\",\n    argsSchema: z.object({\n      tenantId: z.string().describe(\"ID canônico do tenant (ex.: tnt_acme)\"),\n      janelaHoras: z.string().default(\"24\").describe(\"Janela retrospectiva em horas\"),\n    }),\n  },\n  ({ tenantId, janelaHoras }) => ({\n    messages: [{\n      role: \"user\",\n      content: { type: \"text\", text: `Leia analytics://tenants/${tenantId}/health-metrics, execute analytics__diagnosticar_risco_churn nas últimas ${janelaHoras}h e sintetize sintoma, hipótese técnica e risco de renovação sem PII.` },\n    }],\n  })\n);",
+      "options": [
+        "Passar `{ list: undefined }` no `ResourceTemplate` faz o servidor rejeitar qualquer leitura com `{ tenantId }` em runtime; além disso, `registerPrompt` executa imediatamente `analytics__diagnosticar_risco_churn` antes de devolver as mensagens ao Host.",
+        "O `ResourceTemplate` aceita apenas URIs estáticas sem variáveis; portanto `{ tenantId }` é ignorado pelo handler e substituído por `undefined`.",
+        "O `ResourceTemplate` resolve dinamicamente o parâmetro `{tenantId}` da URI `analytics://tenants/{tenantId}/health-metrics` sem precisar enumerar todos os tenants em `resources/list` (`{ list: undefined }`), enquanto `registerPrompt` valida os argumentos via Zod (assumindo `janelaHoras = \"24\"` por padrão) e devolve uma mensagem de papel `user` instruindo a orquestração da URI com `analytics__diagnosticar_risco_churn`.",
+        "O callback de `registerPrompt` retorna JSON bruto que é gravado diretamente no banco de Analytics sem ser enviado ao modelo de linguagem."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. No `@modelcontextprotocol/sdk`, `ResourceTemplate` permite definir URIs parametrizadas (`{tenantId}`); definir `{ list: undefined }` evita enumerar milhares de tenants dinamicamente em `resources/list` mantendo a leitura direta via `resources/read`. Já `registerPrompt` define um template parametrizado com `argsSchema` em Zod (onde `janelaHoras` assume `'24'` se omitido) e retorna `{ messages: [{ role: 'user', content: ... }] }` para o Host iniciar a interação com o modelo referenciando tanto o recurso quanto a ferramenta namespaced. A alternativa A erra ao dizer que `{ list: undefined }` bloqueia leituras e ao afirmar que o prompt executa a tool sozinho. A alternativa B nega o próprio propósito do `ResourceTemplate`. A alternativa D confunde geração de prompt com persistência em banco.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#mapeando-dominios-crm-billing-suporte-analytics",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q11",
+      "sessionId": "3.5",
+      "subtopicTag": "Arquitetura de MCP Gateway e Registry Interno Corporativo",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Qual conjunto de problemas operacionais emerge quando uma organização mantém arquivos `mcp.json` descentralizados nas estações dos desenvolvedores e nos repositórios de agentes em vez de adotar um **MCP Gateway + Service Registry Interno**?",
+      "options": [
+        "Deriva de configuração entre estações, proliferação de *Shadow MCP Servers*, exposição de segredos em texto plano, colisão de nomes entre domínios (ex.: `buscar_cliente` no CRM e no Billing) e ausência de auditoria/telemetria centralizada.",
+        "Obrigatoriedade de usar apenas transporte `stdio` no Gateway central, perda de suporte a JSON-RPC 2.0 e impossibilidade de conectar mais de uma IDE.",
+        "Redução artificial do número de tokens enviados em `tools/list`, impedindo que o modelo visualize schemas de negócio.",
+        "Impossibilidade de definir variáveis de ambiente no sistema operacional local dos engenheiros."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Conforme a Seção 3.1, espalhar `mcp.json` locais com múltiplas URLs e tokens por cada máquina ou repositório causa deriva de configuração, *Shadow MCP Servers* fora de governança, segredos expostos em disco, visibilidade irrestrita de tools sem allowlist, colisões de nomenclatura (`buscar_cliente`) e logs fragmentados ou inexistentes. Centralizar no **MCP Gateway + Service Registry** via `Streamable HTTP` oferece endpoint único (`https://mcp.empresa.internal/mcp`), catálogo vivo, *allowlist* por persona, namespaces (`domain__tool`) e telemetria unificada. A alternativa B contradiz a arquitetura do Gateway, que usa `Streamable HTTP` e atende múltiplos clientes. A alternativa C descreve o oposto do problema real (configs descentralizadas expõem ferramentas irrestritamente, inflamando tokens). A alternativa D é irrelevante e falsa.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#arquitetura-mcp-gateway-registry-interno",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q12",
+      "sessionId": "3.5",
+      "subtopicTag": "Arquitetura de MCP Gateway e Registry Interno Corporativo",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "No desenho dos quatro pilares do **MCP Gateway Corporativo**, por que a *allowlist* por persona (`backend-sre`, `finops-analyst`, `retention-agent`) filtra as ferramentas já na resposta de `tools/list`, e como essa arquitetura prepara o terreno para a Sessão 3.6?",
+      "options": [
+        "Porque filtrar em `tools/list` dispensa totalmente qualquer verificação de autorização na chamada `tools/call` e torna obsoletos OAuth 2.1, Rate Limiting e WAF.",
+        "Porque o protocolo MCP proíbe que um Gateway retorne mais de 3 ferramentas em `tools/list` para clientes HTTP.",
+        "Porque o `Service Registry` só armazena tokens OAuth 2.1 de usuários finais, não mantendo metadados de equipe proprietária nem estado operacional.",
+        "Porque aplicar o **Princípio do Menor Contexto** em `tools/list` evita que o LLM veja ferramentas irrelevantes ou proibidas (reduzindo erro de seleção e consumo de tokens), enquanto o próprio Gateway estabelece o ponto único de controle onde OAuth 2.1/OBO, Rate Limiting e WAF serão acoplados na Sessão 3.6."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. O Gateway executa o **Princípio do Menor Contexto** logo em `tools/list`: um `backend-sre` enxerga apenas `support__*` e `analytics__*`, economizando tokens da janela e evitando que o modelo tente acionar ferramentas financeiras de Billing. Como pontuado na ponte para a Sessão 3.6, a implementação base assume uma persona confiável, preparando exatamente o perímetro único onde na próxima sessão entram OAuth 2.1/OBO, Rate Limiting/Circuit Breakers e WAF. A alternativa A é perigosa e falsa: `CallToolRequestSchema` também valida a allowlist e a Sessão 3.6 adiciona OAuth 2.1/OBO/WAF justamente porque o Gateway precisa de blindagem completa. A alternativa B é falsa; não há limite de 3 ferramentas no protocolo. A alternativa C é falsa; o Service Registry inventaria URLs, equipe proprietária (`ownerTeam`), versão e estado operacional (`active`/`degraded`).",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#arquitetura-mcp-gateway-registry-interno",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q13",
+      "sessionId": "3.5",
+      "subtopicTag": "Arquitetura de MCP Gateway e Registry Interno Corporativo",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise o trecho de `EnterpriseMcpGateway` em `src/gateway/mcp-enterprise-gateway.ts`. Por que o Gateway instancia a classe de baixo nível `Server` (`@modelcontextprotocol/sdk/server/index.js`) em vez de `McpServer`, e como `connectUpstreams` + `ListToolsRequestSchema` tratam upstreams e namespaces?",
+      "codeSnippet": "const PERSONA_ALLOWLIST: Record<EnterprisePersona, ReadonlyArray<string>> = {\n  \"backend-sre\": [\"support__*\", \"analytics__*\"],\n  \"finops-analyst\": [\"billing__*\", \"crm__consultar_historico_renovacao\"],\n  \"retention-agent\": [\"crm__*\", \"billing__diagnosticar_inadimplencia_assinatura\", \"analytics__diagnosticar_risco_churn\"],\n};\n\nexport class EnterpriseMcpGateway {\n  private readonly upstreams = new Map<DomainNamespace, Client>();\n\n  async connectUpstreams(registry = SERVICE_REGISTRY): Promise<void> {\n    await Promise.all(\n      registry.filter((e) => e.status === \"active\").map(async (entry) => {\n        const client = new Client({ name: \"enterprise-mcp-gateway\", version: \"1.0.0\" }, { capabilities: {} });\n        await client.connect(new StreamableHTTPClientTransport(new URL(entry.endpointUrl)));\n        this.upstreams.set(entry.namespace, client);\n      })\n    );\n  }\n\n  createSessionServer(persona: EnterprisePersona, correlationId: string): Server {\n    const gateway = new Server({ name: \"ai-ready-enterprise-gateway\", version: \"1.0.0\" }, { capabilities: { tools: {} } });\n    gateway.setRequestHandler(ListToolsRequestSchema, async () => {\n      const aggregated = [];\n      for (const [ns, client] of this.upstreams.entries()) {\n        const { tools } = await client.listTools();\n        for (const tool of tools) {\n          const namespacedName = `${ns}__${tool.name}`;\n          if (!isAllowed(persona, namespacedName)) continue;\n          aggregated.push({ ...tool, name: namespacedName, description: `[${ns.toUpperCase()}] ${tool.description ?? \"\"}`.trim() });\n        }\n      }\n      return { tools: aggregated };\n    });\n    // ...\n  }\n}",
+      "options": [
+        "Porque `McpServer` não suporta JSON-RPC 2.0 nem permite registrar capacidades `tools`, servindo exclusivamente para `Prompts` estáticos locais.",
+        "Porque `connectUpstreams` conecta-se primeiro aos servidores com `status: \"degraded\"` e usa duplo underscore (`__`) para dividir cada JSON Schema em duas chamadas HTTP paralelas.",
+        "Porque `McpServer` exigiria redefinir manualmente os schemas com Zod no Gateway, enquanto `Server` com `setRequestHandler(ListToolsRequestSchema, ...)` encaminha dinamicamente os JSON Schemas brutos retornados pelos upstreams com `status: \"active\"`; além disso, `${ns}__${tool.name}` isola namespaces dentro do padrão `[a-zA-Z0-9_-]+` aceito pelos provedores de LLM e filtra a lista pela `PERSONA_ALLOWLIST`.",
+        "Porque `ListToolsRequestSchema` retorna todas as ferramentas de todos os domínios sem filtrar pela `persona`, delegando o bloqueio visual ao navegador do usuário."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Como explicado na Seção 3.3, usar a classe de baixo nível `Server` com `ListToolsRequestSchema` evita ter de reescrever ou converter dinamicamente em Zod os JSON Schemas que vêm dos upstreams (`crm`, `billing`, `support`, `analytics`). O `connectUpstreams` filtra apenas entradas `status === 'active'`, conecta via `StreamableHTTPClientTransport` e armazena no `Map` por namespace; na agregação, o prefixo `${ns}__` usa duplo underscore compatível com a regex `[a-zA-Z0-9_-]+` dos provedores de LLM e descarta ferramentas fora de `isAllowed(persona, namespacedName)`. A alternativa A é falsa (`McpServer` suporta JSON-RPC 2.0 e tools perfeitamente em servidores de domínio). A alternativa B é falsa (`status === 'active'` exclui `degraded` e `__` é apenas separador de namespace). A alternativa D contradiz `if (!isAllowed(persona, namespacedName)) continue;`.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#arquitetura-mcp-gateway-registry-interno",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q14",
+      "sessionId": "3.5",
+      "subtopicTag": "Arquitetura de MCP Gateway e Registry Interno Corporativo",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Suponha que a equipe `payments-core` substitua um ERP legado por um novo microserviço TypeScript no domínio de Billing, mantendo exatamente o mesmo contrato MCP de `Tools` e `Resources`. Em uma empresa que opera o **MCP Gateway + Service Registry Interno**, o que precisa ser atualizado para concluir essa migração?",
+      "options": [
+        "Todos os arquivos `mcp.json` das IDEs dos engenheiros, os prompts de sistema dos agentes internos e os controllers HTTP do front-end corporativo.",
+        "Apenas o registro correspondente no `SERVICE_REGISTRY` do Gateway (apontando o `endpointUrl` de `billing` para o novo serviço), mantendo IDEs, agentes internos e apps corporativos intactos atrás do endpoint único.",
+        "Todos os outros servidores MCP (`crm`, `support`, `analytics`) precisam ser recompilados e reiniciar suas sessões Zod locais.",
+        "O protocolo de transporte deve ser revertido de `Streamable HTTP` para `stdio` local em cada estação de trabalho."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Um dos ganhos arquiteturais centrais do **MCP Gateway + Service Registry** (destacado ao final da Seção 3.3) é o desacoplamento completo entre consumidores e infraestrutura subjacente: desde que o contrato MCP do domínio seja preservado, alterar a implementação do **Billing Server** de um ERP legado para um novo serviço TypeScript exige apenas atualizar sua entrada no `SERVICE_REGISTRY`. Os clientes continuam conectados ao endpoint único (`https://mcp.empresa.internal/mcp`) sem alteração. A alternativa A descreve o pesadelo da topologia descentralizada sem Gateway. A alternativa C é falsa porque os domínios são independentes. A alternativa D é absurda e inviabilizaria clientes remotos.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#arquitetura-mcp-gateway-registry-interno",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q15",
+      "sessionId": "3.5",
+      "subtopicTag": "Arquitetura de MCP Gateway e Registry Interno Corporativo",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise o handler `CallToolRequestSchema` de `EnterpriseMcpGateway` abaixo. O que ocorre se um cliente autenticado como `persona = \"backend-sre\"` tentar invocar diretamente `tools/call` com `name: \"billing__emitir_nota_credito_fatura\"` (mesmo essa tool não tendo aparecido em `tools/list`), e qual papel cumpre o fatiamento em `sepIdx` quando a chamada é autorizada?",
+      "codeSnippet": "gateway.setRequestHandler(CallToolRequestSchema, async (req) => {\n  const fullName = req.params.name;\n  if (!isAllowed(persona, fullName)) {\n    return { isError: true, content: [{ type: \"text\", text: `Acesso negado para persona '${persona}' em '${fullName}'.` }] };\n  }\n  const sepIdx = fullName.indexOf(\"__\");\n  const ns = (sepIdx > 0 ? fullName.slice(0, sepIdx) : \"\") as DomainNamespace;\n  const upstreamTool = sepIdx > 0 ? fullName.slice(sepIdx + 2) : \"\";\n  const client = this.upstreams.get(ns);\n  if (!client || !upstreamTool) {\n    return { isError: true, content: [{ type: \"text\", text: `Destino inválido ou indisponível para '${fullName}'.` }] };\n  }\n\n  const start = performance.now();\n  const result = await client.callTool({ name: upstreamTool, arguments: req.params.arguments ?? {} });\n  console.info(JSON.stringify({ event: \"mcp_gateway_call\", correlationId, persona, ns, tool: upstreamTool, durationMs: Math.round(performance.now() - start), isError: Boolean(result.isError) }));\n  return result;\n});",
+      "options": [
+        "O Gateway falha de modo seguro (*fail-closed*) logo no `isAllowed(persona, fullName)` e devolve `{ isError: true, ... }` sem tocar o upstream `billing`; já em chamadas permitidas (ex.: `support__buscar_runbook_por_sintoma`), `sepIdx` separa o namespace `ns` (`\"support\"`) do nome real `upstreamTool` (`\"buscar_runbook_por_sintoma\"`) porque o servidor de domínio não conhece o prefixo do Gateway, além de registrar `mcp_gateway_call` com `correlationId` e `durationMs`.",
+        "Como `tools/list` já ocultou `billing__*`, o handler `CallToolRequestSchema` encaminha a requisição diretamente ao upstream de Billing sem validar `isAllowed` novamente.",
+        "O Gateway remove `sepIdx` apenas para fins de log e envia o nome prefixado `billing__emitir_nota_credito_fatura` intacto para o servidor upstream de Billing.",
+        "Se `client` não existir no `Map`, o Gateway propaga automaticamente uma exceção HTTP 500 não tratada para derrubar o processo Node.js e forçar restart."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Nunca se confia apenas na ocultação em `tools/list` (segurança por obscuridade): `CallToolRequestSchema` revalida `!isAllowed(persona, fullName)` antes de qualquer roteamento, bloqueando `backend-sre` com `isError: true` caso tente invocar `billing__*`. Quando a chamada é permitida, `sepIdx = fullName.indexOf('__')` extrai `ns` para localizar o `Client` no `Map` e remove o prefixo (`slice(sepIdx + 2)`) para invocar `upstreamTool`, já que cada servidor de domínio registra seus nomes sem prefixo de Gateway; por fim, emite telemetria estruturada (`mcp_gateway_call`) com `correlationId`, `persona`, `ns`, `tool`, `durationMs` e `isError`. As alternativas B, C e D contradizem diretamente a lógica explícita do snippet.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#arquitetura-mcp-gateway-registry-interno",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools#best-practices",
+      "officialDocLabel": "MCP Server Design Best Practices"
+    },
+    {
+      "id": "m03-s05-q16",
+      "sessionId": "3.5",
+      "subtopicTag": "Granularidade Semântica vs. Armadilha do Wrapper CRUD de 50 Campos",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Segundo a seção de **MCP Server Design Best Practices** e a análise do capítulo, quais são as quatro falhas graves provocadas pela conversão cega de especificações OpenAPI/Swagger corporativas em ferramentas MCP (*OpenAPI-to-MCP*)?",
+      "options": [
+        "Eliminação do protocolo JSON-RPC 2.0, bloqueio automático de Zod pelo TypeScript, impossibilidade de usar `Streamable HTTP` e perda de autenticação TLS.",
+        "Aumento da precisão de seleção do LLM por excesso de contexto, redução do custo mensal de tokens, execução transacional atômica em um único turno e eliminação de erros HTTP `422`.",
+        "Conversão automática de todos os `Resources` em `Prompts`, obrigação de usar `stdio`, remoção de timestamps em logs e bloqueio de respostas JSON.",
+        "*Schema Token Bloat* ($18.000$ a $39.000$ tokens antes da primeira mensagem do usuário), alucinação de parâmetros internos opacos (`gl_cost_center_id`, `proration_mode`), latência *multi-round-trip* ($5$–$6$ chamadas somando $1{,}5\\text{ s}$–$4\\text{ s}$ com risco de estado parcial) e delegação probabilística de invariantes de domínio ao LLM."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Conforme a Seção 4.1, gerar ferramentas MCP automaticamente a partir de Swagger/OpenAPI produz quatro patologias críticas em produção: (1) *Schema Token Bloat* (40 endpoints CRUD inchados consumindo $18.000$ a $39.000$ tokens fixos); (2) alucinação de códigos internos contábeis/fiscais que não existem na intenção do usuário ('estorne US\\$ 120 da fatura'); (3) latência *multi-round-trip* por encadear 5–6 chamadas REST granulares com risco de falha no meio deixando estado inconsistente; e (4) quebra de invariantes (alçada, cálculo fiscal, idempotência) entregues a um modelo probabilístico. As alternativas A, B e C listam efeitos fictícios ou exatamente opostos ao observado.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#granularidade-semantica-vs-crud-50-campos",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools#best-practices",
+      "officialDocLabel": "MCP Server Design Best Practices"
+    },
+    {
+      "id": "m03-s05-q17",
+      "sessionId": "3.5",
+      "subtopicTag": "Granularidade Semântica vs. Armadilha do Wrapper CRUD de 50 Campos",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "No comparativo direto de engenharia entre um **Wrapper CRUD Cru (50 Campos)** e uma **Tool Semântica Orientada à Intenção**, qual combinação de ganhos mensuráveis justifica a refatoração das ferramentas corporativas?",
+      "options": [
+        "O consumo cai de $\\sim 5.000$ para $\\sim 1.800$ tokens por tool, mantendo os mesmos $4$ a $7$ *round-trips* por tarefa e delegando erros HTTP `422` crus ao modelo.",
+        "Os *round-trips* aumentam para $8$ chamadas por tarefa, pois ferramentas semânticas exigem consultar cada campo do ERP separadamente antes de validar no Zod.",
+        "O consumo por tool no contexto cai de $\\sim 1.200$–$1.800$ para $\\sim 200$–$280$ tokens, os *round-trips* por tarefa reduzem-se de $4$–$7$ para $1$–$2$ chamadas coesas, o risco de alucinação torna-se mínimo com Zod estreito + `.describe()`, e as invariantes passam a ser garantidas no servidor com retorno `isError: true` orientativo.",
+        "A tool semântica elimina completamente o uso de schemas JSON/Zod, permitindo que o LLM envie texto livre sem validação para o banco relacional."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. O comparativo da Seção 4.4 demonstra ganhos simultâneos em quatro eixos: (1) redução drástica de consumo por tool de $\\sim 1.200$–$1.800$ para $\\sim 200$–$280$ tokens; (2) redução de $4$–$7$ chamadas CRUD encadeadas para $1$–$2$ chamadas coesas orientadas à intenção; (3) mitigação da alucinação por restringir o contrato a parâmetros de negócio com `.describe()` claro; e (4) garantia determinística de invariantes no servidor, substituindo erros HTTP `422` opacos por `isError: true` com instrução acionável. A alternativa A traz números errados e mantém os problemas do CRUD. A alternativa B inverte a direção dos round-trips. A alternativa D contradiz a validação estrita em Zod.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#granularidade-semantica-vs-crud-50-campos",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools#best-practices",
+      "officialDocLabel": "MCP Server Design Best Practices"
+    },
+    {
+      "id": "m03-s05-q18",
+      "sessionId": "3.5",
+      "subtopicTag": "Granularidade Semântica vs. Armadilha do Wrapper CRUD de 50 Campos",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Compare o anti-padrão `billing_post_v1_internal_invoice_adjustments` com a refatoração semântica em Zod `emitir_nota_credito_fatura` abaixo. Como essa refatoração elimina simultaneamente alucinação contábil, erro de arredondamento monetário e risco de estorno duplicado em retentativas do LLM?",
+      "codeSnippet": "// Antes: wrapper CRUD expõe 50 campos (cust_ext_ref, gl_cost_center_id, tax_jurisdiction_code, idempotency_hash, ...)\n// Depois: Tool semântica orientada à intenção de negócio\nserver.registerTool(\n  \"emitir_nota_credito_fatura\",\n  {\n    title: \"Emitir Nota de Crédito em Fatura\",\n    description:\n      \"Emite nota de crédito para fatura em aberto ou paga, resolvendo impostos, GL e idempotência no ERP. \" +\n      \"Valores acima de USD 500.00 (50000 centavos) exigem aprovação humana e são bloqueados.\",\n    inputSchema: z.object({\n      invoiceId: z.string().regex(/^inv_[a-zA-Z0-9]+$/).describe(\"ID da fatura (ex.: inv_2026_8841).\"),\n      amountCents: z.number().int().positive().describe(\"Crédito líquido em centavos inteiros (12000 = USD 120.00).\"),\n      reasonCode: z.enum([\"sla_downtime\", \"duplicate_charge\", \"commercial_goodwill\"]).describe(\"Código auditável do motivo.\"),\n      justification: z.string().min(12).max(300).describe(\"Evidência factual ou ID do ticket de SLA.\"),\n    }),\n    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },\n  },\n  async ({ invoiceId, amountCents, reasonCode, justification }) => {\n    // validações de teto e saldo ...\n    const idempotencyKey = createHash(\"sha256\")\n      .update(`${invoice.id}:${amountCents}:${reasonCode}:${invoice.cycleMonth}`)\n      .digest(\"hex\");\n    const creditNote = await billing.issueCreditNote({ invoice, amountCents, reasonCode, justification, idempotencyKey });\n    return { content: [{ type: \"text\", text: JSON.stringify({ creditNoteId: creditNote.id, creditedAmountCents: amountCents, currency: invoice.currency }, null, 2) }] };\n  }\n);",
+      "options": [
+        "Ela solicita que o LLM gere um `idempotency_hash` UUID diferente a cada tentativa e envie alíquotas tributárias (`tax_override_pct`) em ponto flutuante para o ERP.",
+        "Ela restringe o contrato a 4 parâmetros de negócio validados com Zod (`invoiceId` via regex, `amountCents` em centavos inteiros positivos, `reasonCode` em enum fechado e `justification` com tamanho limitado), resolve impostos e centros de custo (GL) deterministicamente no servidor e deriva `idempotencyKey` via SHA-256 sobre os dados canônicos da operação.",
+        "Ela remove `reasonCode` e `justification` da validação em runtime para que qualquer agente possa emitir notas de crédito sem trilha de auditoria.",
+        "Ela converte `amountCents` em float (`120.00`) dentro do `idempotencyKey` para permitir que o ERP arredonde valores automaticamente."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. A refatoração substitui 50 parâmetros internos de ERP por 4 argumentos alinhados à intenção operacional do colaborador: o regex em `invoiceId` e o `enum` em `reasonCode` barram entradas malformadas; `amountCents: z.number().int().positive()` impõe aritmética exata em centavos inteiros (evitando imprecisão de ponto flutuante); impostos, centro de custo (`gl_cost_center_id`) e regras fiscais são resolvidos internamente pelo `BillingDomainService`; e a chave `idempotencyKey` é calculada deterministicamente via SHA-256 de `${invoice.id}:${amountCents}:${reasonCode}:${invoice.cycleMonth}`, garantindo que uma retentativa idêntica do agente não gere estorno duplicado. As alternativas A, C e D descrevem o anti-padrão CRUD ou afirmações falsas sobre o código.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#granularidade-semantica-vs-crud-50-campos",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools#best-practices",
+      "officialDocLabel": "MCP Server Design Best Practices"
+    },
+    {
+      "id": "m03-s05-q19",
+      "sessionId": "3.5",
+      "subtopicTag": "Granularidade Semântica vs. Armadilha do Wrapper CRUD de 50 Campos",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "advanced",
+      "question": "Qual é a **Regra de Confiança em `ToolAnnotations`** (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) definida pela especificação MCP e reforçada no capítulo?",
+      "options": [
+        "`ToolAnnotations` são estritamente dicas de UX para que IDEs e Hosts decidam sobre diálogos de confirmação (ex.: dispensar pop-up em `diagnosticar_risco_churn` com `readOnlyHint: true`); limites financeiros (`MAX_AUTONOMOUS_CREDIT_CENTS`) e controle de acesso pertencem sempre ao código determinístico do servidor.",
+        "Definir `readOnlyHint: true` e `destructiveHint: false` faz o runtime do Node.js bloquear fisicamente qualquer operação de escrita no banco de dados ou na rede.",
+        "`ToolAnnotations` são assinadas criptograficamente pelo cliente LLM e substituem a necessidade de validar autorização e saldo no handler da ferramenta.",
+        "Quando `idempotentHint: true` está presente em uma tool, o Gateway nunca encaminha a chamada ao servidor upstream e retorna sempre uma resposta em cache."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Como enfatiza o capítulo na Seção 4.3 e a documentação oficial de MCP Tools, `ToolAnnotations` existem para orientar a experiência de usuário do Host (por exemplo, não interromper o operador com um modal de aprovação em ferramentas de leitura pura como `diagnosticar_risco_churn`, ou exibir destaque de cuidado em operações de escrita), mas não são garantias de segurança nem substituições de políticas de negócio. Toda alçada financeira (`MAX_AUTONOMOUS_CREDIT_CENTS`), validação de saldo e checagem de acesso deve ser imposta no código do servidor. As alternativas B, C e D atribuem garantias de runtime, segurança ou cache inexistentes às `ToolAnnotations`.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#granularidade-semantica-vs-crud-50-campos",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools#best-practices",
+      "officialDocLabel": "MCP Server Design Best Practices"
+    },
+    {
+      "id": "m03-s05-q20",
+      "sessionId": "3.5",
+      "subtopicTag": "Granularidade Semântica vs. Armadilha do Wrapper CRUD de 50 Campos",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise os guardrails do handler de `emitir_nota_credito_fatura` abaixo. Se um agente autônomo tentar emitir crédito de `75000` centavos (US\\$ 750,00) para uma fatura válida com saldo disponível de `100000` centavos, qual será o resultado exato e por que esse padrão supera erros HTTP `422` crus?",
+      "codeSnippet": "const MAX_AUTONOMOUS_CREDIT_CENTS = 50_000; // Teto autônomo: USD 500.00\n\nasync ({ invoiceId, amountCents, reasonCode, justification }) => {\n  if (amountCents > MAX_AUTONOMOUS_CREDIT_CENTS) {\n    return {\n      isError: true,\n      content: [{ type: \"text\", text: `Valor (${amountCents} centavos) excede o teto autônomo de USD 500.00. Acione o prompt '/auditar-divergencia-cobranca' para aprovação FinOps.` }],\n    };\n  }\n  const invoice = await billing.findInvoiceWithAccount(invoiceId);\n  if (!invoice) {\n    return { isError: true, content: [{ type: \"text\", text: `Fatura '${invoiceId}' inexistente. Consulte billing://invoices/{invoiceId}/summary.` }] };\n  }\n  if (amountCents > invoice.refundableBalanceCents) {\n    return { isError: true, content: [{ type: \"text\", text: `Saldo estornável insuficiente: disponível ${invoice.refundableBalanceCents} centavos.` }] };\n  }\n  // emite nota de crédito...\n}",
+      "options": [
+        "O servidor aprova o crédito porque `75000 <= 100000` (`refundableBalanceCents`), ignorando `MAX_AUTONOMOUS_CREDIT_CENTS`.",
+        "O servidor divide automaticamente o valor em duas notas de crédito de `37500` centavos para contornar o teto autônomo sem alertar o usuário.",
+        "O servidor lança uma exceção JSON-RPC `-32602` sem mensagem de domínio, encerrando a conexão `Streamable HTTP` com o Host.",
+        "O servidor bloqueia a mutação antes de consultar ou alterar o ERP e devolve `{ isError: true, content: [...] }` explicando o teto de US\\$ 500,00 e indicando exatamente o próximo passo (`/auditar-divergencia-cobranca`), permitindo que o agente faça handoff estruturado ao humano em vez de ficar preso em retentativas cegas."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Como `amountCents = 75000` excede `MAX_AUTONOMOUS_CREDIT_CENTS = 50_000`, a primeira guarda determinística interrompe a execução antes mesmo de consultar ou mutar o ERP. Em vez de derrubar o protocolo com uma exceção não tratada ou devolver um `422 Unprocessable Entity` genérico, o retorno estruturado `{ isError: true, content: [...] }` informa o limite violado e orienta explicitamente acionar `/auditar-divergencia-cobranca` para aprovação FinOps — padrão de *erros acionáveis* que viabiliza autorrecuperação ou escalonamento seguro pelo agente. As alternativas A e B violam a invariante explícita de alçada. A alternativa C descreve falha opaca de protocolo que o retorno `isError: true` evita.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#granularidade-semantica-vs-crud-50-campos",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools#best-practices",
+      "officialDocLabel": "MCP Server Design Best Practices"
+    },
+    {
+      "id": "m03-s05-q21",
+      "sessionId": "3.5",
+      "subtopicTag": "Governança de Catálogo, Versionamento e Context Budgeting na Empresa",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Na modelagem matemática do **Context Budgeting** corporativo, o que medem as variáveis $T_{\\text{tools}}(\\mathcal{P})$ e $\\rho_{\\text{tools}}(\\mathcal{P})$ definidas por $T_{\\text{tools}}(\\mathcal{P}) = \\sum_{s \\in \\mathcal{S}_{\\mathcal{P}}} \\sum_{t \\in \\mathcal{T}_{s,\\mathcal{P}}} \\big(\\tau_{\\text{meta}}(t) + \\tau_{\\text{schema}}(t)\\big)$ e $\\rho_{\\text{tools}}(\\mathcal{P}) = \\frac{T_{\\text{tools}}(\\mathcal{P})}{W_{\\max} - T_{\\text{sys}} - T_{\\text{hist}} - T_{\\text{out\\_res}}} \\le \\beta_{\\text{tools}}$?",
+      "options": [
+        "Medem exclusivamente os tokens gerados na saída do LLM após a execução das ferramentas, não tendo relação com `tools/list`.",
+        "Medem o tamanho em bytes dos arquivos `.ts` dos servidores MCP no disco, limitado a $15\\%$ do armazenamento do container.",
+        "Medem, respectivamente, o total de tokens de nome/descrição ($\\tau_{\\text{meta}}$) e JSON Schema ($\\tau_{\\text{schema}}$) injetado em todos os turnos para a persona $\\mathcal{P}$ e a fração da capacidade útil restante da janela ocupada por esse catálogo, limitada a $\\beta_{\\text{tools}} \\in [0{,}10;\\; 0{,}15]$ para evitar degradação *Lost in the Middle* e explosão de custo.",
+        "Medem o número máximo de requisições HTTP simultâneas aceitas pelo Service Registry antes de acionar o circuit breaker."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Cada ferramenta exposta em `tools/list` consome tokens de entrada ($\\tau_{\\text{meta}}(t) + \\tau_{\\text{schema}}(t)$) em **todos** os turnos da conversa. Somando todas as ferramentas autorizadas $\\mathcal{T}_{s,\\mathcal{P}}$ nos servidores $\\mathcal{S}_{\\mathcal{P}}$ da persona, obtemos $T_{\\text{tools}}(\\mathcal{P})$. Dividindo esse valor pelo espaço útil restante da janela ($W_{\\max} - T_{\\text{sys}} - T_{\\text{hist}} - T_{\\text{out\\_res}}$), obtemos a **Pressão de Orçamento de Ferramentas** $\\rho_{\\text{tools}}(\\mathcal{P})$, limitada ao teto $\\beta_{\\text{tools}} \\in [0{,}10;\\; 0{,}15]$ (e meta prática $< 4.000$ tokens de schema) para preservar acurácia de seleção (*Lost in the Middle*) e previsibilidade financeira. As alternativas A, B e D confundem tokens de catálogo de entrada com tokens de saída, tamanho em disco ou concorrência HTTP.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#governanca-catalogo-versionamento-context-budgeting",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools#best-practices",
+      "officialDocLabel": "MCP Server Design Best Practices"
+    },
+    {
+      "id": "m03-s05-q22",
+      "sessionId": "3.5",
+      "subtopicTag": "Governança de Catálogo, Versionamento e Context Budgeting na Empresa",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Uma equipe avalia duas arquiteturas para uma persona com janela $W_{\\max} = 128.000$ tokens e reserva $T_{\\text{sys}} + T_{\\text{hist}} + T_{\\text{out\\_res}} = 48.000$ tokens (teto $\\beta_{\\text{tools}} = 0{,}15$), rodando $N_{\\text{turnos}} = 20.000$ tarefas/mês a $p_{\\text{in}} = \\text{US\\$ } 2{,}50 / 10^6$ tokens segundo $C_{\\text{mensal}} = N_{\\text{turnos}} \\cdot k \\cdot \\left(\\frac{T_{\\text{tools}}(\\mathcal{P}) + \\bar{T}_{\\text{payload}}}{10^6}\\right) \\cdot p_{\\text{in}}$. Na **Opção A (CRUD sem Gateway)** são $30$ tools de $600$ tokens ($k = 5$, $\\bar{T}_{\\text{payload}} = 2.000$); na **Opção B (Gateway + Semântica)** são $10$ tools de $250$ tokens ($k = 1{,}5$, $\\bar{T}_{\\text{payload}} = 1.500$). Quais resultados exatos de $\\rho_{\\text{tools}}$ e $C_{\\text{mensal}}$ cada opção produz?",
+      "options": [
+        "Opção A: $\\rho_{\\text{tools}} = 0{,}1406$ (aprovada) e $C_{\\text{mensal}} = \\text{US\\$ } 500{,}00$; Opção B: $\\rho_{\\text{tools}} = 0{,}0195$ e $C_{\\text{mensal}} = \\text{US\\$ } 120{,}00$.",
+        "Opção A: $T_{\\text{tools}} = 18.000$, $\\rho_{\\text{tools}} = 0{,}225$ (reprovada por exceder $0{,}15$) e $C_{\\text{mensal}} = \\text{US\\$ } 5.000{,}00$/mês; Opção B: $T_{\\text{tools}} = 2.500$, $\\rho_{\\text{tools}} = 0{,}03125$ (aprovada) e $C_{\\text{mensal}} = \\text{US\\$ } 300{,}00$/mês ($94\\%$ de economia).",
+        "Opção A: $T_{\\text{tools}} = 18.000$, $\\rho_{\\text{tools}} = 0{,}225$ e $C_{\\text{mensal}} = \\text{US\\$ } 1.000{,}00$/mês; Opção B: $T_{\\text{tools}} = 2.500$, $\\rho_{\\text{tools}} = 0{,}03125$ e $C_{\\text{mensal}} = \\text{US\\$ } 200{,}00$/mês.",
+        "Opção A: $T_{\\text{tools}} = 18.000$, $\\rho_{\\text{tools}} = 0{,}375$ e $C_{\\text{mensal}} = \\text{US\\$ } 16.125{,}00$/mês; Opção B: $T_{\\text{tools}} = 2.500$, $\\rho_{\\text{tools}} = 0{,}052$ e $C_{\\text{mensal}} = \\text{US\\$ } 420{,}00$/mês."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. A capacidade útil restante da janela é $128.000 - 48.000 = 80.000$ tokens. Na **Opção A**: $T_{\\text{tools}} = 30 \\times 600 = 18.000$ tokens, logo $\\rho_{\\text{tools}} = 18.000 / 80.000 = 0{,}225$ ($22{,}5\\% > 15\\%$, reprovada); somando $\\bar{T}_{\\text{payload}} = 2.000$ ($20.000$ tokens/round-trip $= 0{,}020 \\cdot 10^6$), temos $C_{\\text{mensal}} = 20.000 \\times 5 \\times 0{,}020 \\times 2{,}50 = \\text{US\\$ } 5.000{,}00$/mês. Na **Opção B**: $T_{\\text{tools}} = 10 \\times 250 = 2.500$ tokens, logo $\\rho_{\\text{tools}} = 2.500 / 80.000 = 0{,}03125$ ($3{,}125\\% \\le 15\\%$, aprovada e abaixo de $4.000$ tokens); somando $\\bar{T}_{\\text{payload}} = 1.500$ ($4.000$ tokens/round-trip $= 0{,}004 \\cdot 10^6$), temos $C_{\\text{mensal}} = 20.000 \\times 1{,}5 \\times 0{,}004 \\times 2{,}50 = \\text{US\\$ } 300{,}00$/mês (economia de $(5.000 - 300)/5.000 = 94\\%$). A alternativa A divide por $128.000$ em vez de $80.000$ e erra o fator $k$. A alternativa C esquece de multiplicar por $k = 5$ e $k = 1{,}5$. A alternativa D divide por $48.000$ e copia os valores do exemplo do texto ($30.000$ turnos) sem calcular para os parâmetros dados.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#governanca-catalogo-versionamento-context-budgeting",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools#best-practices",
+      "officialDocLabel": "MCP Server Design Best Practices"
+    },
+    {
+      "id": "m03-s05-q23",
+      "sessionId": "3.5",
+      "subtopicTag": "Governança de Catálogo, Versionamento e Context Budgeting na Empresa",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Como IDEs e agentes distribuídos consomem ferramentas MCP sem deploy sincronizado, qual política de **Versionamento de Capacidades e Depreciação** o Service Registry corporativo deve aplicar ao evoluir contratos?",
+      "options": [
+        "Para evoluções compatíveis (*Minor*), adicionar apenas campos opcionais com `.default(...)` no Zod ou ajustar `.describe()` mantendo o identificador; para quebras de contrato (*Major*), publicar sufixo explícito (`_v2`), manter a `v1` em **Dual-Run** por 60–90 dias sinalizada com `[DEPRECATED - migrar para v2]` e alerta em `_meta`, e só descomissionar após 14 dias consecutivos com zero usos em `mcp_gateway_call`.",
+        "Sempre sobrescrever diretamente o schema da ferramenta existente removendo campos antigos sem período de transição, pois todos os modelos de linguagem se adaptam instantaneamente sem falhas.",
+        "Manter apenas uma versão ativa por vez e exigir que todos os colaboradores reiniciem seus computadores toda sexta-feira para atualizar arquivos `mcp.json` locais.",
+        "Alterar o nome da ferramenta a cada ajuste de texto em `.describe()` e remover a versão anterior imediatamente após 24 horas independentemente da telemetria."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Conforme a Seção 5.2, a governança de catálogo distingue mudanças *Minor* (retrocompatíveis via novos campos opcionais com `.default(...)` ou melhorias em `.describe()` preservando o nome) de mudanças *Major* (que exigem sufixo explícito como `crm__consultar_conta_360_v2`, janela de **Dual-Run** de 60–90 dias, sinalização `[DEPRECATED - migrar para v2]` na descrição + alerta discreto em `_meta`, e *sunset* orientado por evidência somente após 14 dias consecutivos sem chamadas na telemetria `mcp_gateway_call`). As alternativas B, C e D quebram consumidores ativos sem coordenação ou ignoram os critérios objetivos de telemetria.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#governanca-catalogo-versionamento-context-budgeting",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q24",
+      "sessionId": "3.5",
+      "subtopicTag": "Governança de Catálogo, Versionamento e Context Budgeting na Empresa",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "intermediate",
+      "question": "Como o **Golden Prompts Registry** (evoluído da Sessão 2.6) atua em conjunto com os **Tool-Selection Evals** antes de promover qualquer alteração no catálogo MCP corporativo?",
+      "options": [
+        "O Golden Prompts Registry apenas armazena hashes SHA-256 de senhas de banco de dados, sem relação com descrições de ferramentas MCP.",
+        "Os Tool-Selection Evals substituem testes unitários de código TypeScript e rodam manualmente em produção após o usuário relatar falhas.",
+        "Qualquer alteração em `.describe()` pode ir direto para produção desde que o JSON Schema passe no linter sintático, não exigindo validação semântica sobre intenções reais.",
+        "O Golden Prompts Registry versiona tanto os `Prompts` MCP corporativos quanto as descrições das `Tools` (via hash SHA-256), e o pipeline de CI exige que os Tool-Selection Evals sobre 30–50 intenções reais da persona alcancem $\\text{PassRate}_{\\text{tool}} \\ge 0{,}95$ respeitando $\\rho_{\\text{tools}}(\\mathcal{P}) \\le \\beta_{\\text{tools}}$."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Como descreve a Seção 5.3, em uma arquitetura MCP a própria `description` de cada tool funciona como prompt de roteamento do LLM; por isso o **Golden Prompts Registry** versiona tanto os `Prompts` corporativos quanto as descrições das `Tools`. Antes de promover mudanças no catálogo em CI, uma suíte de **Tool-Selection Evals** testa 30–50 intenções reais de cada persona exigindo $\\text{PassRate}_{\\text{tool}} \\ge 0{,}95$ (escolha correta da ferramenta e dos argumentos) e conformidade de orçamento $\\rho_{\\text{tools}}(\\mathcal{P}) \\le \\beta_{\\text{tools}}$. As alternativas A, B e C negam o papel de versionamento de descrições, automação em CI ou avaliação semântica pré-deploy.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#governanca-catalogo-versionamento-context-budgeting",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools#best-practices",
+      "officialDocLabel": "MCP Server Design Best Practices"
+    },
+    {
+      "id": "m03-s05-q25",
+      "sessionId": "3.5",
+      "subtopicTag": "Governança de Catálogo, Versionamento e Context Budgeting na Empresa",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise a função de gate de CI `evaluateToolCatalogRelease` abaixo para um *Golden Dataset* de 40 intenções reais da persona `retention-agent`, onde `37` casos selecionaram exatamente a tool e os argumentos esperados, a soma dos tokens de `tools/list` é `3200` e a capacidade útil restante da janela é `80_000`. Qual resultado exato o gate retorna e o que ele diagnostica?",
+      "codeSnippet": "export interface EvalCaseResult {\n  intentId: string;\n  matchedExpectedToolAndArgs: boolean;\n}\n\nexport function evaluateToolCatalogRelease(\n  results: readonly EvalCaseResult[],\n  toolTokenSizes: readonly number[],\n  usableWindowTokens: number,\n  betaTools = 0.15\n) {\n  const totalCases = results.length;\n  const passedCases = results.filter((r) => r.matchedExpectedToolAndArgs).length;\n  const passRate = totalCases > 0 ? passedCases / totalCases : 0;\n  const totalToolTokens = toolTokenSizes.reduce((acc, n) => acc + n, 0);\n  const rhoTools = totalToolTokens / usableWindowTokens;\n\n  const budgetOk = rhoTools <= betaTools;\n  const accuracyOk = passRate >= 0.95;\n  return {\n    approved: budgetOk && accuracyOk,\n    passRate,\n    rhoTools,\n    failureReason: !budgetOk ? \"BUDGET_EXCEEDED\" : !accuracyOk ? \"PASS_RATE_BELOW_0_95\" : null,\n  };\n}",
+      "options": [
+        "`{ approved: true, passRate: 0.925, rhoTools: 0.04, failureReason: null }` — aprovado porque a pressão de tokens (`4%`) compensa a taxa de acerto.",
+        "`{ approved: false, passRate: 0.925, rhoTools: 0.04, failureReason: \"PASS_RATE_BELOW_0_95\" }` — reprovado no gate de CI porque, embora o orçamento de contexto esteja saudável ($\\rho_{\\text{tools}} = 4\\% \\le 15\\%$), $37/40 = 0{,}925$ viola o mínimo $\\text{PassRate}_{\\text{tool}} \\ge 0{,}95$, indicando ambiguidade nas descrições ou schemas do catálogo.",
+        "`{ approved: false, passRate: 0.925, rhoTools: 0.25, failureReason: \"BUDGET_EXCEEDED\" }` — reprovado exclusivamente por excesso de tokens na janela útil.",
+        "`{ approved: true, passRate: 0.95, rhoTools: 0.04, failureReason: null }` — aprovado porque `Math.ceil` arredonda `37/40` para `0.95`."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Calculando passo a passo sobre o código: `passedCases = 37` e `totalCases = 40`, resultando em `passRate = 37 / 40 = 0.925` (`92,5%`), que falha na condição `accuracyOk = passRate >= 0.95`. Já `totalToolTokens = 3200` dividido por `usableWindowTokens = 80_000` resulta em `rhoTools = 0.04` (`4%`), satisfazendo `budgetOk = rhoTools <= 0.15`. Como `budgetOk` é `true` e `accuracyOk` é `false`, `approved` resulta em `false` com `failureReason: 'PASS_RATE_BELOW_0_95'`, exigindo refinar as descrições `.describe()` ou fronteiras das tools antes do deploy. A alternativa A ignora o operador lógico `&&`. A alternativa C calcula `rhoTools` errado (`0.25` em vez de `0.04`). A alternativa D inventa um `Math.ceil` inexistente no código.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#governanca-catalogo-versionamento-context-budgeting",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools#best-practices",
+      "officialDocLabel": "MCP Server Design Best Practices"
+    },
+    {
+      "id": "m03-s05-q26",
+      "sessionId": "3.5",
+      "subtopicTag": "Governança de Catálogo, Versionamento e Context Budgeting na Empresa",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Uma empresa concluiu todos os 7 itens do **Checklist de Prontidão Organizacional (AI-Ready Enterprise)** da Sessão 3.5 (fronteiras DDD no Registry, tools semânticas, redação de PII, $\\rho_{\\text{tools}} \\le 0{,}15$, erros `isError: true`, telemetria unificada e Golden Evals em CI). Contudo, qual lacuna crítica intencional permanece aberta na fronteira do `EnterpriseMcpGateway` e será blindada na **Sessão 3.6**?",
+      "options": [
+        "Falta criar servidores separados por domínio, pois na Sessão 3.5 todos os domínios ainda compartilham um único banco monolítico.",
+        "Falta suportar validação de argumentos com Zod e respostas `isError: true`, recursos indisponíveis no `@modelcontextprotocol/sdk` até a Sessão 3.6.",
+        "Na Sessão 3.5 o Gateway ainda assume uma `persona` confiável e agentes cooperativos; faltam **OAuth 2.1 com propagação On-Behalf-Of (OBO/RBAC)** contra privilégios de *super-admin*, **Rate Limiting + Circuit Breakers** contra *Agent Runaway Loops*, e um **WAF para MCP** contra *Indirect Prompt Injection*, SSRF, SQL Injection e exfiltração.",
+        "Falta substituir `Streamable HTTP` por arquivos `mcp.json` locais em cada máquina de desenvolvedor para eliminar o ponto único de telemetria."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme explícito na ponte para a Sessão 3.6 ao final do capítulo, ao centralizar CRM, Billing, Suporte e Analytics atrás de um único **MCP Gateway**, criamos o perímetro mais crítico da rede corporativa; na Sessão 3.5 assumimos `persona` confiável e agentes cooperativos para focar em topologia, DDD, granularidade e orçamento. A Sessão 3.6 (*Segurança e Governança em MCPs*) blinda essa fronteira com OAuth 2.1 + propagação OBO/RBAC, Rate Limiting por token e Circuit Breakers contra *Agent Runaway Loops*, e WAF para neutralizar *Indirect Prompt Injection*, SSRF, SQL Injection e exfiltração. As alternativas A e B citam itens já resolvidos na Sessão 3.5. A alternativa D propõe regredir ao anti-padrão descentralizado.",
+      "chapterAnchor": "cap-05-ai-ready-enterprise-mcp-gateway#governanca-catalogo-versionamento-context-budgeting",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Core Architecture – Server Design & Composability"
+    },
+    {
+      "id": "m03-s05-q27",
+      "sessionId": "3.5",
+      "subtopicTag": "Governança de Catálogo, Versionamento e Context Budgeting na Empresa",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Ao empacotar um MCP Server corporativo para distribuição via npx em um registry NPM privado (GitHub Packages / Artifactory), quais configurações impedem vazamento ao NPM público e falha de execução em Linux/macOS?",
+      "options": [
+        "Definir publishConfig.registry privado com access: \"restricted\" (+ escopo no .npmrc) e incluir o shebang #!/usr/bin/env node no topo do arquivo binário compilado em dist/index.js.",
+        "Definir \"private\": true no package.json e omitir o campo \"bin\".",
+        "Publicar com tag @latest no registry público e confiar apenas em senha dentro do README.",
+        "Remover a etapa prepublishOnly de build TypeScript para publicar arquivos .ts crus."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "publishConfig com registry privado e access: \"restricted\" evita publicação acidental no NPM público, enquanto o shebang #!/usr/bin/env node no entrypoint apontado em \"bin\" garante execução direta via npx.",
+      "chapterAnchor": "laboratorio-de-engenharia-empacotamento-e-publicacao-de-mcp-server-em-registry-npm-privado",
+      "officialDocUrl": "https://docs.npmjs.com/cli/v10/configuring-npm/package-json#publishconfig",
+      "officialDocLabel": "npm Docs — publishConfig & bin"
+    },
+    {
+      "id": "m03-s05-q28",
+      "sessionId": "3.5",
+      "subtopicTag": "Arquitetura de MCP Gateway e Registry Interno Corporativo",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Por que ambientes corporativos regulados devem fixar a versão exata (ex.: @acme/mcp-billing-server@1.2.0) em vez de @latest na configuração MCP das IDEs dos desenvolvedores?",
+      "options": [
+        "Para garantir reprodutibilidade e impedir que mudanças inesperadas de schema ou novas tools sejam injetadas automaticamente sem revisão de segurança.",
+        "Porque o comando npx não suporta a tag @latest em pacotes com escopo.",
+        "Porque versões fixas dispensam autenticação no registry NPM privado.",
+        "Porque @latest desativa o transporte stdio no Cursor e no VS Code."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Version pinning em pacotes MCP protege contra supply-chain drift e alterações silenciosas em descrições/schemas de tools (tool poisoning) sem aprovação prévia do time de plataforma.",
+      "chapterAnchor": "laboratorio-de-engenharia-empacotamento-e-publicacao-de-mcp-server-em-registry-npm-privado",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification",
+      "officialDocLabel": "MCP Specification — Enterprise Governance"
+    }
+  ]
+}

@@ -486,6 +486,44 @@
       "chapterAnchor": "cap-04-consistencia-e-custo-eficiencia#laboratorio-tokenomics-caching-batch",
       "officialDocUrl": "https://platform.openai.com/docs/guides/batch",
       "officialDocLabel": "OpenAI Batch API Guide"
+    },
+    {
+      "id": "m02-s04-q26",
+      "sessionId": "2.4",
+      "subtopicTag": "Tokenomics na Prática: Assimetria Input vs Output e Batch APIs (50% OFF)",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Em uma arquitetura de Model Tiering (Smart Model Router) que direciona 75% das requisições rotineiras para um modelo economy e 25% para um frontier, qual erro de design anularia grande parte da economia?",
+      "options": [
+        "Usar um modelo frontier caro como próprio classificador de roteamento para decidir se a requisição vai para o tier economy.",
+        "Monitorar a taxa de escalonamento (escalation rate) quando o tier economy falha na validação de schema.",
+        "Aplicar cache de prefixo (Prompt Caching) nas instruções compartilhadas.",
+        "Medir separadamente tokens de input e output por tier."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "O roteador precisa ser determinístico, baseado em embeddings ou em um modelo ultraleve de sub-100ms; usar um modelo frontier apenas para classificar a rota acrescenta latência e custo desnecessário em 100% do tráfego.",
+      "chapterAnchor": "laboratorio-de-engenharia-roteamento-por-custo-beneficio-model-tiering-com-metrica-de-economia-real",
+      "officialDocUrl": "https://platform.openai.com/docs/guides/production-best-practices",
+      "officialDocLabel": "OpenAI Docs — Production Best Practices"
+    },
+    {
+      "id": "m02-s04-q27",
+      "sessionId": "2.4",
+      "subtopicTag": "Laboratório Prático: Calculadora de Tokenomics, Cache Prefixado e Batch Job",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Em um sistema com Model Tiering, o que deve acontecer quando uma resposta gerada pelo tier econômico falha na validação de schema ou retorna confiança abaixo do limiar?",
+      "options": [
+        "Escalar automaticamente a requisição para o tier frontier e registrar a métrica de escalation rate para calibrar o roteador.",
+        "Retornar o JSON quebrado ao cliente para manter o custo baixo.",
+        "Repetir a mesma requisição 10 vezes no tier econômico com temperature = 0.",
+        "Desativar o Model Tiering permanentemente e enviar 100% do tráfego ao frontier."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "O escalonamento automático (cascading) protege a qualidade percebida nos casos limítrofes, enquanto a métrica de escalation rate indica se o roteador está subdimensionando tarefas complexas.",
+      "chapterAnchor": "laboratorio-de-engenharia-roteamento-por-custo-beneficio-model-tiering-com-metrica-de-economia-real",
+      "officialDocUrl": "https://platform.openai.com/docs/guides/production-best-practices",
+      "officialDocLabel": "OpenAI Docs — Latency & Cost Optimization"
     }
   ]
 }

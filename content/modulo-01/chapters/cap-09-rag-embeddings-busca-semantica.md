@@ -534,6 +534,46 @@ Para levar essa arquitetura do laboratório para um ambiente corporativo de miss
 
 ---
 
+## Laboratório de Engenharia: Embeddings e RAG Híbrido com Banco de Grafos (Neo4j Vector Index)
+
+### Anatomia do Caso
+
+Enquanto o **PostgreSQL + `pgvector`** brilha em stacks relacionais tradicionais, domínios altamente conectados (dependências entre microsserviços, pré-requisitos de disciplinas, grafos de conhecimento corporativo ou relações cliente–produto–incidente) sofrem quando a recuperação traz apenas *chunks* isolados. Usando **Neo4j Vector Index**, armazenamos o embedding diretamente como propriedade de cada nó do grafo: a query primeiro encontra os nós semanticamente mais próximos via índice vetorial (HNSW) e, **na mesma consulta Cypher**, atravessa arestas (`-[:DEPENDS_ON|RELATES_TO]->`) para trazer contexto estrutural que a busca vetorial pura jamais encontraria.
+
+### Código-Chave Comentado
+
+```cypher
+// 1. Criação do índice vetorial nativo no Neo4j (similaridade de cosseno)
+CREATE VECTOR INDEX doc_chunk_embeddings IF NOT EXISTS
+FOR (c:Chunk) ON (c.embedding)
+OPTIONS {
+  indexConfig: {
+    `vector.dimensions`: 768,
+    `vector.similarity_function`: 'cosine'
+  }
+};
+
+// 2. Recuperação Vetorial + Expansão de Vizinhança no Grafo (GraphRAG)
+CALL db.index.vector.queryNodes('doc_chunk_embeddings', 5, $queryEmbedding)
+YIELD node AS chunk, score
+WHERE score >= 0.72
+MATCH (chunk)-[:BELONGS_TO]->(doc:Document)
+OPTIONAL MATCH (doc)-[:REFERENCES]->(related:Document)
+RETURN
+  doc.title AS sourceTitle,
+  chunk.text AS excerpt,
+  round(score, 4) AS cosineScore,
+  collect(DISTINCT related.title) AS linkedDocuments
+ORDER BY cosineScore DESC;
+```
+
+### Armadilhas de Produção e Trade-offs
+
+- **`pgvector` vs. Neo4j Vector Index:** Se suas consultas filtram majoritariamente por colunas tabulares (`tenant_id`, `created_at`, `status`), `pgvector` reduz a complexidade operacional mantendo um único banco. Adote Neo4j quando o valor da resposta depende de **saltos multi-hop (*graph traversal*)** entre entidades relacionadas.
+- **Explosão de subgrafo na expansão:** Nunca faça travessias sem limite de profundidade (`-[*]->`) após a busca vetorial; fixe profundidade máxima (1 ou 2 saltos) e aplique `LIMIT` para não estourar a janela de contexto do LLM com nós irrelevantes.
+
+---
+
 ## Resumo Técnico da Sessão 1.9
 
 1. **Propósito do RAG:** Supera a data de corte (*knowledge cutoff*), protege dados privados com filtros relacionais e elimina alucinações injetando evidências recuperadas em tempo de execução, sem o custo e a rigidez do *fine-tuning*.

@@ -210,3 +210,11 @@
      * Exemplos reais de arquitetura de agentes que planejam features, editam múltiplos arquivos, rodam suítes de testes, leem erros de compilação e abrem Pull Requests.
 * **Documentações Oficiais e Seções Específicas:**
   * [Anthropic Engineering Blog – Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents) – *Seções: Workflows vs. Agents, Tool Use e Coding Agents*.
+
+
+---
+
+## Cases, Laboratórios e Lives de Referência
+
+- **Laboratórios Práticos do Módulo:** Classificador inicial em TensorFlow.js (`exemplo-00`), Sistema de Recomendação Neural no navegador para e-commerce (`exemplo-01`), Web ML self-play em jogos (`exemplo-02`), Chrome Built-in AI / WebAI com `temperature` e `topK` (`exemplo-03` e `exemplo-04`), WebAI Multimodal (`exemplo-05`), Padrão **TOON vs. JSON** em Prompt Engineering, **WebMCP**, automação de testes e navegação com Playwright MCP (`exemplo-06` e `exemplo-07`), documentação atualizada via Context7 MCP (`exemplo-08`), telemetria via Grafana MCP (`exemplo-09`), modelos locais com Ollama (`exemplo-10`), roteamento com OpenRouter (`exemplo-11`), e Embeddings + RAG com Neo4j (`exemplo-12` e `exemplo-13`).
+- **Live Correlata:** *Spec-Driven Development (SDD) Enterprise* (2026-05-27 — fluxo com `CLAUDE.md`/`AGENTS.md` espelhados entre IDEs e agentes de código).

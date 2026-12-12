@@ -138,3 +138,11 @@
      * Construção de um protótipo funcional em JavaScript (Chatbot ou Agente especializado) consumindo o modelo customizado em produção.
   3. **Documentação e Defesa Técnica:**
      * Entrega do *Model Card* do projeto documentando a justificativa do fine-tuning, arquitetura do dataset, hiperparâmetros e resultados do benchmark.
+
+
+---
+
+## Cases, Laboratórios e Lives de Referência
+
+- **Case Contínuo do Módulo — `Amplitude Seguros` (Linhas Auto e Saúde Empresarial, 6 Módulos + 4 Companions):** Ciclo completo de fine-tuning com paridade JS/Python: Decision Framework (4 perguntas + AHP + NPV + Zoo de técnicas, M1), Preparação de Datasets (Tesseract OCR vs. LLM multimodal, schema JSONL, deduplicação MinHash+LSH, Microsoft Presidio para PII e balanceamento, M2), Fine-Tuning via API na Vertex AI (M3), LoRA/DoRA/QLoRA e full fine-tuning local com MLX/Apple Silicon e alternativas Colab/CUDA (M4), Harness de Avaliação A/B + teste de estresse + NPV real vs. projetado (M5) e Projeto Final escalado de 200 → 3.000 exemplos com documento de arquitetura (M6).
+- **Documentos Companion de Referência:** Casos de mercado de fine-tuning, disponibilidade por provedor, histórico da técnica e risco de validade/obsolescência de modelo customizado.

@@ -156,3 +156,10 @@ flowchart TB
      * Funcionalidade Ponta a Ponta: RAG + ADK + Angular + MCP ($30\%$)
      * Qualidade de Código, Testes e CI/CD ($20\%$)
      * Documentação, Apresentação ao Vivo e Defesa Técnica ($25\%$).
+
+
+---
+
+## Cases, Laboratórios e Lives de Referência
+
+- **Referências Integradoras para o Capstone (Micro-SaaS AI-First):** Combinação dos padrões arquiteturais de `OpsPilot` (M04), `TrialForge` (M08) e das lives práticas de **Spec-Driven Development Enterprise** (2026-05-27), **Safer UX/DX com IA** (2026-07-28), **SEO, GEO & AEO** (2026-09-30) e **Temporal Process Manager** (2026-09-26).

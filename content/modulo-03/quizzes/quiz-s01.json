@@ -1,0 +1,490 @@
+{
+  "sessionId": "3.1",
+  "moduleId": 3,
+  "title": "Prova da Sessão 3.1 — Visão Geral e Arquitetura do Model Context Protocol (MCP)",
+  "questions": [
+    {
+      "id": "m03-s01-q01",
+      "sessionId": "3.1",
+      "subtopicTag": "O Problema Histórico N×M e a Economia de Integrações de IA",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Na modelagem topológica de integrações antes do MCP, conectar $N$ aplicações hospedeiras de IA a $M$ fontes externas de dados e ferramentas formava um grafo bipartido completo $K_{N,M}$. Qual é a redução matemática de arestas obtida pelo MCP e o impacto na derivada marginal de expansão ao adicionar uma nova ferramenta ($\\Delta M = 1$)?",
+      "options": [
+        "O número de integrações cai de $|E_{\\text{acoplado}}| = N \\times M$ para $|E_{\\text{MCP}}| = N + M$, reduzindo o esforço marginal de adicionar uma nova ferramenta de $\\Delta E = N$ implementações proprietárias para $\\Delta E = 1$ único MCP Server.",
+        "O número de integrações passa de $N + M$ para $N^M$, porque cada MCP Server precisa implementar um adaptador específico para cada provedor de modelo fundacional.",
+        "A derivada marginal cai de $N \\cdot M$ para $\\log_2(N + M)$, pois o Host passa a conectar apenas uma fonte de dados por vez desligando todas as demais.",
+        "A complexidade continua igual a $N \\times M$ no código de produção, mudando apenas a forma como os arquivos JSON de configuração são salvos na IDE."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Ao atuar como barramento único, cada uma das $N$ aplicações implementa um MCP Client e cada uma das $M$ fontes expõe um MCP Server, colapsando o grafo bipartido completo $K_{N,M}$ ($N \\times M$ arestas) para $N + M$ componentes; consequentemente, lançar um novo conector ($\\Delta M = 1$) exige apenas $1$ servidor em vez de $N$ reimplementações. A alternativa B inverte a tendência e atribui ao MCP Server acoplamento a LLMs específicos. A alternativa C inventa complexidade logarítmica e desconexão mútua inexistente. A alternativa D ignora que a padronização ocorre no wire protocol e não apenas na configuração da IDE.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#problema-nxm-economia-integracoes",
+      "officialDocUrl": "https://modelcontextprotocol.io/introduction",
+      "officialDocLabel": "Model Context Protocol – Introduction"
+    },
+    {
+      "id": "m03-s01-q02",
+      "sessionId": "3.1",
+      "subtopicTag": "O Problema Histórico N×M e a Economia de Integrações de IA",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "intermediate",
+      "question": "Segundo a análise econômica de *Day-1 Build* versus *Day-2 Operations* apresentada no capítulo, por que o custo unitário inicial levemente maior de construir um adaptador aderente ao MCP ($C_{\\text{proto}}$) compensa drasticamente no TCO corporativo?",
+      "options": [
+        "Porque servidores MCP são compilados automaticamente para WebAssembly pelo modelo fundacional, eliminando a necessidade de atualizar SDKs de APIs externas.",
+        "Porque o MCP impede que sistemas corporativos como GitHub, Jira ou ERPs alterem paginação, rate limits ou contratos de API após a publicação do servidor.",
+        "Porque o gargalo letal do modelo $N \\times M$ é a erosão por manutenção contínua (*breaking changes* multiplicadas por $N \\cdot M$ conectores) além do *schema drift*; ao centralizar a atualização em $N + M$ fronteiras, o custo recorrente anual cai de multiplicativo para linear.",
+        "Porque o protocolo proíbe testes de conformidade e validação de schema na camada de servidor, zerando o custo de engenharia contínua."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme as equações $C_{\\text{total}}^{(N \\times M)} = N \\cdot M \\cdot (C_{\\text{dev}} + f \\cdot C_{\\text{patch}})$ e $C_{\\text{total}}^{(N + M)} = (N + M) \\cdot (C_{\\text{proto}} + f_{\\text{spec}} \\cdot C_{\\text{patch}})$, mesmo quando $C_{\\text{proto}} > C_{\\text{dev}}$ (US\\$ 7.000 vs. US\\$ 6.000), a redução de $90$ pares para $21$ componentes derruba o passivo recorrente de *breaking changes* (US\\$ 396.000/ano para US\\$ 46.200/ano) e elimina o *schema drift* entre integrações duplicadas. A alternativa A é falsa (não há compilação automática para WebAssembly por LLMs). A alternativa B é incorreta porque APIs externas continuam mudando, mas o patch é absorvido uma única vez no servidor MCP. A alternativa D contradiz o capítulo, que inclui validação de schema e testes de conformidade em $C_{\\text{proto}}$.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#problema-nxm-economia-integracoes",
+      "officialDocUrl": "https://modelcontextprotocol.io/introduction",
+      "officialDocLabel": "Model Context Protocol – Introduction"
+    },
+    {
+      "id": "m03-s01-q03",
+      "sessionId": "3.1",
+      "subtopicTag": "O Problema Histórico N×M e a Economia de Integrações de IA",
+      "cognitiveLevel": "architecture",
+      "difficulty": "foundation",
+      "question": "O MCP inspira-se diretamente no **LSP (*Language Server Protocol*)**, criado pela Microsoft em 2016. Qual é a diferença arquitetural mais crítica entre a fronteira de risco de um servidor LSP e a de um servidor MCP?",
+      "options": [
+        "O LSP exige autenticação OAuth 2.1 obrigatória para ler variáveis locais em arquivos TypeScript, enquanto o MCP nunca interage com sistemas autenticados.",
+        "Enquanto o LSP opera sob fluxo determinístico sobre um workspace local de código confiável emitindo diagnósticos de compilação, o MCP governa ações e mutações externas acionadas por um LLM probabilístico frequentemente exposto a dados não confiáveis, exigindo RBAC, OAuth 2.1, HITL e defesa contra *Prompt Injection*.",
+        "O LSP utiliza exclusivamente HTTP/2 com Protobuf binário para evitar ataques de rede, ao passo que o MCP envia comandos SQL crus diretamente do navegador.",
+        "O LSP foi projetado apenas para editores em terminal sem interface gráfica, enquanto o MCP só funciona dentro de contêineres Docker."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Embora ambos compartilhem JSON-RPC 2.0 e a resolução da matriz $N \\times M$, a tabela comparativa do capítulo destaca que o LSP responde a eventos determinísticos de digitação/AST em um workspace confiável, enquanto o MCP conecta um motor probabilístico a credenciais e APIs reais sob risco de dados maliciosos (*Indirect Prompt Injection*), impondo negociação estrita de capacidades, OAuth 2.1, RBAC e aprovação *Human-in-the-Loop* (HITL). A alternativa A inverte os requisitos de segurança dos dois protocolos. A alternativa C erra duplamente: o LSP usa JSON-RPC 2.0 com cabeçalho `Content-Length`, e o MCP não expõe SQL cru ao navegador. A alternativa D descreve restrições fictícias.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#problema-nxm-economia-integracoes",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Official Specification – Core Architecture"
+    },
+    {
+      "id": "m03-s01-q04",
+      "sessionId": "3.1",
+      "subtopicTag": "O Problema Histórico N×M e a Economia de Integrações de IA",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Uma empresa mantém cinco aplicações de IA distintas (IDE, portal de suporte, bot de SRE, copiloto de vendas e pipeline batch), cada uma com sua própria integração acoplada ao CRM corporativo. Além do custo financeiro de manutenção, qual patologia arquitetural é resolvida ao substituir essas cinco integrações por um único MCP Server de CRM?",
+      "options": [
+        "A impossibilidade física de qualquer LLM fazer chamadas HTTP usando chaves de API REST tradicionais.",
+        "A necessidade de reescrever o banco de dados relacional do CRM em grafos para compatibilidade com JSON-RPC.",
+        "O aumento artificial da janela de contexto do modelo fundacional de 128k para 2M tokens no servidor do provedor.",
+        "A deriva semântica (*schema drift*), na qual cinco integrações independentes acabam expondo assinaturas de parâmetros, nomes de ferramentas e códigos de erro divergentes para o mesmo domínio, degradando a taxa de acerto do agente e fragmentando auditoria."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Sem um contrato único no padrão MCP, equipes diferentes implementam conectores paralelos que divergem em nomes de campos, regras de paginação e semântica de falhas (*schema drift*), prejudicando a previsibilidade das chamadas de ferramenta pelos LLMs e duplicando correções de segurança. A alternativa A é falsa porque LLMs chamam APIs REST via *function calling* tradicional há anos; o problema é o acoplamento $N \\times M$. A alternativa B é incorreta pois o MCP encapsula qualquer armazenamento existente sem exigir migração de banco. A alternativa C confunde padronização de contexto externo com capacidade física de janela do modelo.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#problema-nxm-economia-integracoes",
+      "officialDocUrl": "https://modelcontextprotocol.io/introduction",
+      "officialDocLabel": "Model Context Protocol – Introduction"
+    },
+    {
+      "id": "m03-s01-q05",
+      "sessionId": "3.1",
+      "subtopicTag": "O Problema Histórico N×M e a Economia de Integrações de IA",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Considere a função TypeScript `compareMcpTco` abaixo, que implementa exatamente as equações de TCO do capítulo ($C_{\\text{total}}^{(N \\times M)}$ e $C_{\\text{total}}^{(N + M)}$) para o cenário corporativo de $N = 6$ superfícies e $M = 15$ sistemas. Quais valores anuais e fatores de redução ela retorna?",
+      "codeSnippet": "export function compareMcpTco() {\n  const N = 6;\n  const M = 15;\n  const cDev = 6000;\n  const cProto = 7000;\n  const cPatch = 2200;\n  const f = 2;\n  const fSpec = 1;\n\n  const coupledYear1 = N * M * (cDev + f * cPatch);\n  const coupledRecurring = N * M * (f * cPatch);\n\n  const mcpYear1 = (N + M) * (cProto + fSpec * cPatch);\n  const mcpRecurring = (N + M) * (fSpec * cPatch);\n\n  return {\n    coupledYear1,\n    mcpYear1,\n    year1Reduction: Number((coupledYear1 / mcpYear1).toFixed(2)),\n    coupledRecurring,\n    mcpRecurring,\n    recurringReduction: Number((coupledRecurring / mcpRecurring).toFixed(2)),\n  };\n}",
+      "options": [
+        "Ano 1: US\\$ 540.000 vs. US\\$ 147.000 (3,67x); manutenção recorrente: US\\$ 198.000 vs. US\\$ 23.100 (8,57x).",
+        "Ano 1: US\\$ 936.000 vs. US\\$ 193.200 (4,84x); manutenção recorrente: US\\$ 396.000 vs. US\\$ 46.200 (8,57x).",
+        "Ano 1: US\\$ 936.000 vs. US\\$ 193.200 (4,84x); manutenção recorrente: US\\$ 198.000 vs. US\\$ 46.200 (4,29x).",
+        "Ano 1: US\\$ 738.000 vs. US\\$ 147.000 (5,02x); manutenção recorrente: US\\$ 396.000 vs. US\\$ 92.400 (4,29x)."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Calculando passo a passo: no modelo acoplado há $90$ conectores ($6 \\times 15$) com custo unitário no Ano 1 de $6000 + 2 \\times 2200 = 10400$, resultando em `coupledYear1 = 936000` (US\\$ 936.000) e manutenção recorrente anual de $90 \\times 4400 = 396000$ (US\\$ 396.000). No modelo MCP há $21$ componentes ($6 + 15$) com custo unitário de $7000 + 1 \\times 2200 = 9200$, gerando `mcpYear1 = 193200` (US\\$ 193.200) e manutenção recorrente de $21 \\times 2200 = 46200$ (US\\$ 46.200). As razões exatas são $936000 / 193200 \\approx 4{,}84$ e $396000 / 46200 \\approx 8{,}57$. A alternativa A ignora o fator `f = 2` no cálculo acoplado ou usa `cProto` errado. A alternativa C erra `coupledRecurring` ao usar metade do valor. A alternativa D desconsidera `f * cPatch` no Ano 1 acoplado e duplica o custo recorrente do MCP.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#problema-nxm-economia-integracoes",
+      "officialDocUrl": "https://modelcontextprotocol.io/introduction",
+      "officialDocLabel": "Model Context Protocol – Introduction"
+    },
+    {
+      "id": "m03-s01-q06",
+      "sessionId": "3.1",
+      "subtopicTag": "A Analogia USB-C e Desacoplamento via JSON-RPC 2.0",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "O que a analogia do **\"USB-C para IA\"** representa concretamente na arquitetura em camadas da especificação oficial do MCP?",
+      "options": [
+        "Que todo servidor MCP precisa ser executado fisicamente conectado por um cabo USB-C na máquina local do desenvolvedor.",
+        "Que o MCP substitui protocolos de rede TCP/IP por drivers de barramento serial no sistema operacional.",
+        "A separação ortogonal entre a **Camada de Protocolo** (enquadramento JSON-RPC 2.0, correlação por `id`, máquina de estados e contratos de primitivas) e a **Camada de Transporte** (serialização UTF-8 e entrega bidirecional via `stdio` ou `Streamable HTTP`).",
+        "Que qualquer modelo fundacional pode conectar-se diretamente ao banco de dados corporativo sem servidor intermediário nem controle de transporte."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Assim como o conector físico USB-C independe do protocolo lógico multiplexado (USB4, DisplayPort, Power Delivery), a arquitetura do MCP separa a **Protocol Layer** (agnóstica ao meio físico) da **Transport Layer** (responsável apenas por entrega bidirecional UTF-8 em `stdin`/`stdout` ou `Streamable HTTP`). As alternativas A e B tomam a metáfora literalmente no nível de hardware/driver físico. A alternativa D contradiz a própria existência da tríade Host–Client–Server e das camadas de transporte do protocolo.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#analogia-usbc-json-rpc-20",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Official Specification – Core Architecture"
+    },
+    {
+      "id": "m03-s01-q07",
+      "sessionId": "3.1",
+      "subtopicTag": "A Analogia USB-C e Desacoplamento via JSON-RPC 2.0",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Por que os autores do MCP selecionaram **JSON-RPC 2.0** em detrimento de **REST/OpenAPI**, **GraphQL** ou **gRPC (Protobuf + HTTP/2)** como camada de protocolo no fio?",
+      "options": [
+        "Porque o JSON-RPC 2.0 oferece bidirecionalidade simétrica no mesmo canal (Client e Server iniciam Requests e Notifications), opera nativamente em pipes locais `stdio` sem portas TCP/HTTP, descreve `inputSchema` em JSON Schema dinâmico compatível com LLMs sem *codegen* Protobuf e suporta notificações *fire-and-forget* pela simples ausência de `id`.",
+        "Porque o JSON-RPC 2.0 comprime payloads em formato binário opaco impossível de ler em terminal, garantindo sigilo criptográfico automático sem TLS.",
+        "Porque APIs REST e gRPC não suportam requisições síncronas com parâmetros tipados em servidores de rede.",
+        "Porque o JSON-RPC 2.0 exige um servidor GraphQL embutido em cada processo para validar queries AST antes de enviar qualquer mensagem."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. A Seção 2.2 resume os dois pilares decisivos e a matriz comparativa: LLMs consomem JSON e JSON Schema nativamente (mapeando `tools/list` diretamente para `tools` sem compilar arquivos `.proto` via `protoc`), e o canal precisa ser bidirecional tanto em pipes POSIX (`stdio`, inviável para REST/GraphQL e complexo em gRPC) quanto na rede, permitindo chamadas reversas (`sampling/createMessage`) e notificações sem resposta (ausência de `id`). A alternativa B descreve erroneamente características de payload binário (como Protobuf no gRPC); JSON-RPC 2.0 é texto UTF-8 legível e não substitui TLS. A alternativa C é falsa pois REST e gRPC suportam chamadas tipadas perfeitamente em HTTP. A alternativa D inventa acoplamento ao GraphQL.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#analogia-usbc-json-rpc-20",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Official Specification – Core Architecture"
+    },
+    {
+      "id": "m03-s01-q08",
+      "sessionId": "3.1",
+      "subtopicTag": "A Analogia USB-C e Desacoplamento via JSON-RPC 2.0",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Ao escalar horizontalmente um MCP Server remoto com múltiplas réplicas atrás de um balanceador via **Streamable HTTP**, por que manter uma sessão *stateful* completa do MCP exige atenção especial de infraestrutura e qual alternativa a especificação oferece?",
+      "options": [
+        "Porque o JSON-RPC 2.0 proíbe qualquer uso de HTTP, forçando o balanceador a abrir sockets POSIX `stdin`/`stdout` compartilhados entre contêineres.",
+        "Porque cada réplica precisa reexecutar o treinamento de embeddings do LLM a cada `tools/call`, impedindo escalonamento horizontal.",
+        "Porque o MCP só permite 1 requisição por conexão TCP, fechando o socket imediatamente após o `InitializeResult`.",
+        "Porque recursos como bloqueio de capacidades, `resources/subscribe`, `notifications/tools/list_changed`, tabela de cancelamento (`notifications/cancelled`) e chamadas reversas (`sampling/createMessage`) dependem de estado da sessão — exigindo afinidade ou armazenamento externo indexado por `Mcp-Session-Id` (ex.: Redis), embora `Streamable HTTP` também suporte modo *stateless* por requisição para `tools/call` puros."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Conforme a Seção 2.3 e sua Nota Arquitetural, embora em `stdio` o estado em memória custe zero (1 processo por sessão), em clusters HTTP escalados horizontalmente os cinco recursos *stateful* exigem afinidade de sessão ou persistência compartilhada vinculada ao cabeçalho `Mcp-Session-Id` (por exemplo em Redis); para casos simples sem assinaturas ou *sampling*, o `Streamable HTTP` suporta modo *stateless* por requisição. A alternativa A é falsa porque `Streamable HTTP` opera nativamente sobre HTTP. A alternativa B confunde estado de sessão MCP com treinamento de LLM. A alternativa C contradiz o ciclo contínuo da fase `Operation`.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#analogia-usbc-json-rpc-20",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Official Specification – Core Architecture"
+    },
+    {
+      "id": "m03-s01-q09",
+      "sessionId": "3.1",
+      "subtopicTag": "A Analogia USB-C e Desacoplamento via JSON-RPC 2.0",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "intermediate",
+      "question": "Qual benefício prático direto um engenheiro obtém em seu fluxo de desenvolvimento graças à ortogonalidade entre Protocol Layer e Transport Layer no MCP?",
+      "options": [
+        "Eliminar a necessidade de validar inputs com Zod ou JSON Schema ao mudar de ambiente local para nuvem.",
+        "Desenvolver e depurar a lógica de domínio do servidor localmente via `stdio` na estação de trabalho e promovê-lo a serviço corporativo remoto via `Streamable HTTP` sem reescrever as definições de `Tools`, `Resources` ou `Prompts`.",
+        "Executar automaticamente servidores escritos em Python dentro de navegadores sem servidor back-end nem transporte HTTP.",
+        "Ignorar completamente as políticas de cancelamento e inicialização ao utilizar transporte HTTP."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Como a Camada de Protocolo (contratos de ferramentas, recursos, prompts e correlação JSON-RPC 2.0) é agnóstica ao transporte, trocar `stdio` por `Streamable HTTP` altera apenas o adaptador de transporte, preservando intacta a lógica de domínio. A alternativa A é falsa porque validação rigorosa de inputs continua obrigatória em qualquer transporte. A alternativa C é falsa pois navegadores não abrem processos `stdio` locais nem rodam servidores Python nativamente sem runtime apropriado. A alternativa D é incorreta porque `initialize`, negociação de capacidades e cancelamentos pertencem à Protocol Layer e aplicam-se sobre os transportes.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#analogia-usbc-json-rpc-20",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Official Specification – Core Architecture"
+    },
+    {
+      "id": "m03-s01-q10",
+      "sessionId": "3.1",
+      "subtopicTag": "A Analogia USB-C e Desacoplamento via JSON-RPC 2.0",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Observe os três quadros JSON-RPC 2.0 trafegando em uma única sessão MCP no fio abaixo. Qual característica arquitetural combinada do protocolo esses três quadros ilustram simultaneamente?",
+      "codeSnippet": "// Quadro 1 (S->C Response ao tools/list)\n{\"jsonrpc\":\"2.0\",\"id\":10,\"result\":{\"tools\":[{\"name\":\"refund_charge\",\"description\":\"Estorna cobrança\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"chargeId\":{\"type\":\"string\"}},\"required\":[\"chargeId\"]}}]}}\n\n// Quadro 2 (S->C Notification sem id)\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/tools/list_changed\"}\n\n// Quadro 3 (S->C Request reverso iniciado pelo Server)\n{\"jsonrpc\":\"2.0\",\"id\":\"srv-2\",\"method\":\"sampling/createMessage\",\"params\":{\"messages\":[{\"role\":\"user\",\"content\":{\"type\":\"text\",\"text\":\"Classifique o risco do estorno.\"}}],\"maxTokens\":256}}",
+      "options": [
+        "A impossibilidade de o Server enviar notificações sem que o Client abra uma nova conexão REST paralela.",
+        "O uso exclusivo de tipos Protobuf pré-compilados no Quadro 1 para evitar envio de JSON Schema em runtime.",
+        "Descoberta dinâmica via JSON Schema nativo (Quadro 1), notificação *fire-and-forget* sem `id` para atualização de catálogo em sessão *stateful* (Quadro 2) e bidirecionalidade simétrica permitindo que o Server inicie um `Request` com seu próprio `id` rumo ao Client no mesmo canal (Quadro 3).",
+        "Um erro crítico de protocolo no Quadro 3, pois servidores MCP nunca possuem permissão para gerar `id` próprio nem iniciar métodos em direção ao Client."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Os três quadros demonstram na prática os diferenciais do JSON-RPC 2.0 sobre REST/GraphQL/gRPC explicados na Seção 2: o Quadro 1 entrega um `inputSchema` em JSON Schema pronto para consumo por LLMs em runtime; o Quadro 2 usa uma `Notification` sem `id` para avisar sessões ativas sobre atualização dinâmica do catálogo; e o Quadro 3 usa bidirecionalidade simétrica no mesmo canal para uma chamada reversa (`sampling/createMessage`) com `id: \"srv-2\"` gerado pelo Server. A alternativa A contradiz o Quadro 2 no mesmo canal. A alternativa B confunde JSON Schema dinâmico com Protobuf compilado. A alternativa D ignora que chamadas *Server-to-Client* são nativas no protocolo quando negociadas nas capacidades.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#analogia-usbc-json-rpc-20",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Official Specification – Core Architecture"
+    },
+    {
+      "id": "m03-s01-q11",
+      "sessionId": "3.1",
+      "subtopicTag": "A Tríade Arquitetural: MCP Host, MCP Client e MCP Server",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Na tríade arquitetural do MCP (**Host**, **Client** e **Server**), quais são as cardinalidades formais invioláveis entre seus participantes quando uma aplicação conecta-se a $N$ servidores distintos?",
+      "options": [
+        "Host $\\leftrightarrow$ Client é $1:1$ e Client $\\leftrightarrow$ Server é $1:N$, pois um único objeto Client multiplexa todas as conexões de rede.",
+        "Host $\\leftrightarrow$ Client é $N:N$ e Client $\\leftrightarrow$ Server é $M:1$, permitindo que servidores escolham diretamente qual LLM invocar.",
+        "Host $\\leftrightarrow$ Server é direto sem intermediação de Client sempre que o transporte selecionado for `Streamable HTTP`.",
+        "Host $\\leftrightarrow$ Client é $1:N$ (um processo Host instancia $N$ objetos Client independentes) e Client $\\leftrightarrow$ Server é estritamente $1:1$ (cada Client mantém uma sessão isolada dedicada a um único Server)."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. A Seção 3.1 estabelece que um único processo **MCP Host** coordena o LLM, a UI e o contexto global, instanciando $N$ objetos **MCP Client** independentes ($1:N$), e cada Client estabelece **uma sessão dedicada exclusivamente a um único MCP Server** ($1:1$), nunca multiplexando tráfego para múltiplos servidores. A alternativa A inverte exatamente as cardinalidades. A alternativa B descreve uma topologia caótica inexistente no MCP. A alternativa C é falsa porque mesmo em `Streamable HTTP` o Host opera por meio de instâncias Client $1:1$ para manter o isolamento de sessão.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#triade-host-client-server",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Official Specification – Core Architecture"
+    },
+    {
+      "id": "m03-s01-q12",
+      "sessionId": "3.1",
+      "subtopicTag": "A Tríade Arquitetural: MCP Host, MCP Client e MCP Server",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Quais quatro garantias arquiteturais de produção são obtidas diretamente pelo isolamento estrito $1:1$ entre cada **MCP Client** e seu **MCP Server** pareado?",
+      "options": [
+        "Contenção do raio de explosão (*blast radius*), segregação de fronteiras de confiança (*trust boundaries*), negociação independente de versão de protocolo por servidor e isolamento de *backpressure*/*head-of-line blocking*.",
+        "Compartilhamento automático de variáveis de ambiente e tokens OAuth entre todos os servidores irmãos, reduzindo o número de headers HTTP.",
+        "Execução síncrona compartilhada em uma única thread de `stdout`, garantindo que se um servidor travar todos os demais parem juntos por segurança.",
+        "Nivelamento automático de toda a frota pela menor versão antiga de protocolo (`2024-11-05`), impedindo o uso de extensões modernas em servidores novos."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Como detalhado na Seção 3.1, o pareamento $1:1$ garante que: (1) um `SIGSEGV` ou corrupção de `stdout` em um servidor (ex.: Sentry) derrube apenas seu Client pareado sem afetar PostgreSQL ou GitHub; (2) um servidor SaaS externo jamais acesse tokens ou respostas de um ledger interno; (3) o Host converse simultaneamente com um servidor em `2024-11-05` e outro em `2025-11-25`; e (4) uma consulta analítica lenta não bloqueie o enquadramento de ferramentas locais rápidas. As alternativas B, C e D descrevem exatamente os efeitos nocivos que o isolamento $1:1$ existe para evitar.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#triade-host-client-server",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Official Specification – Core Architecture"
+    },
+    {
+      "id": "m03-s01-q13",
+      "sessionId": "3.1",
+      "subtopicTag": "A Tríade Arquitetural: MCP Host, MCP Client e MCP Server",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "A matriz de responsabilidades da tríade estabelece um modelo de **desconfiança mútua (*Zero Trust*)**. Como as fronteiras de visibilidade de contexto e segurança dividem-se entre **Host** e **Server**?",
+      "options": [
+        "O Server recebe o histórico completo do chat e o system prompt do usuário para decidir autonomamente se o Host tem permissão de chamar suas próprias ferramentas.",
+        "O Host possui visibilidade global (histórico do chat e todos os catálogos) e protege o usuário e o orçamento de inferência (exibindo prompts de aprovação HITL para mutações e limitando `sampling`), enquanto o Server possui visibilidade mínima (apenas os argumentos da chamada atual e `roots` autorizados, nunca o chat completo nem servidores irmãos) e protege os dados corporativos contra alucinações ou *Prompt Injection* via validação de schema, RBAC/OAuth e prevenção de SQLi/SSRF/Path Traversal.",
+        "O MCP Client assume o controle do modelo de linguagem e exibe caixas modais de aprovação diretamente no navegador sem conhecimento do Host.",
+        "Para simplificar a auditoria, o Host replica integralmente todas as credenciais e respostas de servidores irmãos no payload `params` de cada `tools/call`."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Na arquitetura Zero Trust da Seção 3.2, cada parte desconfia da outra: o Host protege o usuário final contra servidores maliciosos ou custosos (HITL + cotas de `sampling`), mantendo consigo o contexto global do chat; já o Server nunca enxerga a conversa completa nem outros servidores, recebendo apenas os parâmetros da chamada atual e `roots` autorizados, e protege seus sistemas de retaguarda contra payloads malformados ou sequestrados por *Prompt Injection* usando Zod/JSON Schema, escopos OAuth e sanitização. A alternativa A viola a visibilidade mínima do Server. A alternativa C atribui papel de UI/orquestração ao Client em vez do Host. A alternativa D destruiria a segregação de fronteiras de confiança.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#triade-host-client-server",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Official Specification – Core Architecture"
+    },
+    {
+      "id": "m03-s01-q14",
+      "sessionId": "3.1",
+      "subtopicTag": "A Tríade Arquitetural: MCP Host, MCP Client e MCP Server",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "intermediate",
+      "question": "Quando um **MCP Host** (como Cursor ou Claude Desktop) conecta-se simultaneamente a um servidor do Jira e a um servidor do GitHub que expõem ferramentas com nomes idênticos (ex.: `create_issue`), como a tríade resolve a colisão sem acoplar os servidores entre si?",
+      "options": [
+        "O servidor do GitHub consulta o catálogo do Jira via `tools/list` antes de iniciar e renomeia automaticamente sua própria ferramenta no código-fonte.",
+        "O JSON-RPC 2.0 rejeita a inicialização do segundo servidor com código `-32601` por colisão global de nomes.",
+        "O Host aplica *namespacing* por prefixo (ex.: `jira__create_issue` e `github__create_issue`) ao compor o catálogo unificado para o LLM, enquanto o respectivo Client encaminha ao servidor pareado exatamente o nome simples original (`create_issue`) que o servidor espera.",
+        "O LLM deve adivinhar pelo ID numérico da porta TCP qual servidor deseja invocar e passar o endereço IP dentro de `params.name`."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme a linha de Resolução de Nomes da Seção 3.2, o **Server** expõe nomes simples de domínio sem acoplamento a servidores irmãos, o **Host** aplica prefixos de *namespacing* (ex.: `jira__create_issue`) para desambiguar no catálogo apresentado ao LLM, e o **Client** remove ou mapeia o prefixo de volta, encaminhando exatamente o nome original esperado pelo seu servidor pareado. A alternativa A acoplaria servidores irmãos quebrando o isolamento. A alternativa B inventa rejeição inexistente no protocolo. A alternativa D descreve um mecanismo absurdo e incompatível com `stdio` ou abstração de nomes.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#triade-host-client-server",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Official Specification – Core Architecture"
+    },
+    {
+      "id": "m03-s01-q15",
+      "sessionId": "3.1",
+      "subtopicTag": "A Tríade Arquitetural: MCP Host, MCP Client e MCP Server",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise o trecho TypeScript de um back-end SaaS (*Custom Web App*) que atua como **MCP Host** para múltiplos clientes corporativos. Qual falha grave de arquitetura multi-tenant existe nesse código e qual padrão descrito na Seção 3.3 deve substituí-lo?",
+      "codeSnippet": "// mcp-orchestrator.ts (Back-end SaaS Multi-Tenant)\nconst sharedBillingClient = new McpClient({ name: 'saas-host', version: '1.0.0' });\nawait sharedBillingClient.connect(\n  new StreamableHttpTransport(process.env.BILLING_MCP_URL!, {\n    headers: { Authorization: `Bearer ${process.env.GLOBAL_SUPERADMIN_TOKEN}` },\n  })\n);\n\nexport async function handleAgentTurn(req: AuthenticatedRequest) {\n  const tools = await sharedBillingClient.listTools();\n  // Executa ciclo ReAct para qualquer usuário autenticado usando sharedBillingClient...\n  return runLlmWithTools(req.userId, req.prompt, tools, sharedBillingClient);\n}",
+      "options": [
+        "Compartilhar uma instância global única de `McpClient` com um token `GLOBAL_SUPERADMIN_TOKEN` viola o isolamento multi-tenant, mistura estado de sessão/assinaturas entre usuários e permite escalação horizontal de privilégios; o Host back-end deve isolar sessões por usuário autenticado propagando tokens OAuth *On-Behalf-Of*, enviar aprovações HITL ao front-end via SSE e impor cotas sobre `sampling`.",
+        "O erro é apenas usar `StreamableHttpTransport` no back-end em vez de conectar o navegador React diretamente ao servidor MCP via `stdio`.",
+        "O código falha porque `listTools()` não pode ser chamado mais de uma vez em um servidor conectado via HTTP.",
+        "O problema está exclusivamente em nomear o cliente como `'saas-host'`, quando a especificação exige que todo Host back-end use `'claude-desktop'` em `clientInfo`."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Na Seção 3.3 (*Custom Web App / Back-End SaaS*), o capítulo alerta explicitamente contra compartilhar uma instância global única de `MCP Client` com credenciais privilegiadas entre usuários distintos em cenários *multi-tenant*: qualquer prompt ou *Indirect Prompt Injection* de um locatário operaria com privilégios de super-admin e dividiria estado de sessão. O Host back-end deve isolar sessões ou propagar tokens OAuth *On-Behalf-Of* por usuário autenticado, mediar aprovações HITL via SSE para o front-end e limitar `sampling`. A alternativa B é inviável (navegadores não rodam `stdio` para infraestrutura interna). A alternativa C é falsa pois `listTools()` pode ser consultado normalmente em `OPERATIONAL`. A alternativa D é falsa pois `clientInfo.name` identifica livremente a aplicação hospedeira.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#triade-host-client-server",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Official Specification – Core Architecture"
+    },
+    {
+      "id": "m03-s01-q16",
+      "sessionId": "3.1",
+      "subtopicTag": "Ciclo de Vida do Protocolo: Initialize, Capability Negotiation e Terminação",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "A máquina de estados do **MCP Lifecycle** define três fases determinísticas: *Initialization*, *Operation* e *Shutdown*. Quais invariantes obrigatórios regem a fase inicial antes de qualquer operação de negócio?",
+      "options": [
+        "O Client pode enviar `tools/list` em um lote (*batch*) JSON-RPC junto com `initialize` para economizar um round-trip de rede.",
+        "`initialize` deve ser obrigatoriamente a primeira interação da sessão (proibido dentro de *batch* JSON-RPC); antes da conclusão do handshake com `notifications/initialized`, o Client não pode chamar métodos operacionais (`tools/list`, `tools/call`, `resources/read`, `prompts/get`) e o Server não pode enviar requisições de negócio (apenas diagnósticos como `ping` e logs).",
+        "O Server inicia enviando `initialize` para o Client logo após abrir `stdout`, e somente o Client responde com `serverInfo`.",
+        "O envio de `notifications/initialized` é opcional e serve apenas como métrica decorativa de telemetria sem efeito na FSM."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Os dois primeiros invariantes da Seção 4.1 determinam que `initialize` deve abrir a sessão isoladamente (nunca encapsulado em um *batch* JSON-RPC) e estabelecem a barreira pré-handshake: chamadas operacionais do Client e requisições de negócio do Server ficam bloqueadas até o processamento da notificação `notifications/initialized`, permitindo-se apenas diagnósticos básicos como `ping` e logs. A alternativa A viola a proibição explícita de *batch* no `initialize` e a barreira pré-handshake. A alternativa C inverte os papéis de abertura da sessão. A alternativa D é falsa porque sem `notifications/initialized` a FSM não transita para `OPERATIONAL`.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#ciclo-de-vida-capability-negotiation",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification/latest/basic/lifecycle",
+      "officialDocLabel": "MCP Specification – Lifecycle & JSON-RPC Messages"
+    },
+    {
+      "id": "m03-s01-q17",
+      "sessionId": "3.1",
+      "subtopicTag": "Ciclo de Vida do Protocolo: Initialize, Capability Negotiation e Terminação",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Durante o handshake inicial, Client e Server trocam objetos `capabilities` e o Server pode incluir o campo opcional `instructions` no `InitializeResult`. Como esses mecanismos governam o comportamento subsequente da sessão?",
+      "options": [
+        "O campo `capabilities` serve apenas para fins visuais na UI do usuário, permitindo que qualquer método seja chamado mesmo quando não declarado.",
+        "O campo `instructions` contém código JavaScript executável que o Host deve avaliar via `eval()` ao iniciar a sessão.",
+        "Declarar `\"tools\": { \"listChanged\": true }` no `InitializeResult` força o Client a reiniciar o processo do servidor toda vez que uma ferramenta muda.",
+        "Cada chave em `capabilities` funciona como trava contratual da sessão (por exemplo, omitir `\"sampling\"` no Client proíbe o Server de chamar `sampling/createMessage`), enquanto `instructions` fornece diretrizes operacionais que o Host injeta no *system prompt* do LLM."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Conforme a Seção 4.2, `capabilities` atua como trava de contrato bilateral para toda a sessão: capacidades ausentes (como omitir `\"sampling\"` no Client ou `\"subscribe\"` em `resources` no Server) tornam inválidas as chamadas correspondentes, e `instructions` transmite diretrizes operacionais de uso do domínio (ex.: \"Valores retornam em centavos inteiros\") para o *system prompt* do Host. A alternativa A ignora o bloqueio contratual de métodos não negociados (`-32601`). A alternativa B é absurda e representaria falha crítica de segurança (RCE). A alternativa C confunde notificação dinâmica em tempo real (`notifications/tools/list_changed`) com reinicialização de processo.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#ciclo-de-vida-capability-negotiation",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification/latest/basic/lifecycle",
+      "officialDocLabel": "MCP Specification – Lifecycle & JSON-RPC Messages"
+    },
+    {
+      "id": "m03-s01-q18",
+      "sessionId": "3.1",
+      "subtopicTag": "Ciclo de Vida do Protocolo: Initialize, Capability Negotiation e Terminação",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "foundation",
+      "question": "Um engenheiro escreveu um cliente MCP artesanal e enviou os quadros abaixo via `stdio` para um servidor compatível com o SDK oficial. Embora tenha recebido o `InitializeResult` (`id: 1`), a chamada `tools/call` (`id: 2`) foi rejeitada ou travou antes de entrar em operação. O que faltou exatamente na sequência no fio?",
+      "codeSnippet": "// Frame 1 (C->S):\n{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{\"roots\":{\"listChanged\":true}},\"clientInfo\":{\"name\":\"custom-cli\",\"version\":\"1.0.0\"}}}\n\n// Frame 2 (S->C):\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{\"tools\":{\"listChanged\":true}},\"serverInfo\":{\"name\":\"billing-ledger-mcp\",\"version\":\"1.2.0\"}}}\n\n// Frame 3 (C->S):\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"get_invoice\",\"arguments\":{\"id\":\"inv_1\"}}}",
+      "options": [
+        "Faltou repetir a requisição `initialize` com `id: 2` para confirmar a versão `2025-03-26`.",
+        "Faltou declarar `\"sampling\": {}` nas capacidades do Server dentro do Frame 2.",
+        "Faltou o Client enviar a notificação unidirecional `{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}` (sem `id`) entre o Frame 2 e o Frame 3 para transicionar a FSM do Server para o estado `OPERATIONAL`.",
+        "Faltou enviar o campo `\"id\": null` no Frame 3 para indicar que `tools/call` não pertence ao handshake."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. O handshake MCP de 3 passos exige: (1) `initialize` (Request C->S), (2) `InitializeResult` (Response S->C) e (3) `notifications/initialized` (Notification C->S sem `id`). Somente após processar `notifications/initialized` o Server transita da fase de inicialização para `OPERATIONAL`; omitir esse passo faz servidores do SDK oficial rejeitarem (`-32600`) ou travarem qualquer `tools/call` subsequente. A alternativa A duplicaria `initialize` (proibido quando já inicializado). A alternativa B é falsa porque `sampling` é uma capacidade do Client, não obrigatória no Server. A alternativa D violaria frontalmente a regra do MCP que proíbe `id: null` em Requests.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#ciclo-de-vida-capability-negotiation",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification/latest/basic/lifecycle",
+      "officialDocLabel": "MCP Specification – Lifecycle & JSON-RPC Messages"
+    },
+    {
+      "id": "m03-s01-q19",
+      "sessionId": "3.1",
+      "subtopicTag": "Ciclo de Vida do Protocolo: Initialize, Capability Negotiation e Terminação",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Examine os dois cenários no fio envolvendo `notifications/cancelled` processados pelo `McpWireInspector` abaixo. Segundo a especificação de ciclo de vida e a implementação do inspetor, qual diagnóstico está correto?",
+      "codeSnippet": "// Cenário X (durante INITIALIZING, antes de InitializeResult):\n[\"C->S\", '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{}}}']\n[\"C->S\", '{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":1,\"reason\":\"Timeout\"}}']\n\n// Cenário Y (durante OPERATIONAL, resposta já estava em trânsito no buffer):\n[\"C->S\", '{\"jsonrpc\":\"2.0\",\"id\":42,\"method\":\"tools/call\",\"params\":{\"name\":\"export_ledger\",\"arguments\":{}}}']\n[\"C->S\", '{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":42,\"reason\":\"Timeout de 30000 ms\"}}']\n[\"S->C\", '{\"jsonrpc\":\"2.0\",\"id\":42,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"CSV 120k linhas\"}]}}']",
+      "options": [
+        "No Cenário X ocorre uma violação explícita da especificação (um Client nunca deve enviar `notifications/cancelled` para `initialize`), enquanto no Cenário Y o cancelamento é *best-effort*: embora o Server devesse omitir a resposta se abortasse a tempo, como o quadro `id: 42` já estava em trânsito no buffer, o Client (e o `McpWireInspector`) deve descartá-lo silenciosamente.",
+        "Ambos os cenários são perfeitamente válidos, e no Cenário Y o Client deve entregar o CSV de 120k linhas ao LLM mesmo após o timeout.",
+        "No Cenário Y o Server deve enviar uma segunda resposta com `error.code: -32700` depois de enviar o `result` para confirmar o cancelamento.",
+        "No Cenário X o cancelamento de `initialize` transiciona a FSM diretamente para `OPERATIONAL` permitindo chamar `tools/call` em seguida."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. A Seção 4.3 e as linhas 420–445 do `McpWireInspector` implementam as duas regras contra condições de corrida: (1) é proibido enviar `notifications/cancelled` referenciando a requisição `initialize` (`VIOLAÇÃO SPEC: Proibido cancelar 'initialize'!`); e (2) o cancelamento é *best-effort* — se o Server não abortou antes de colocar a resposta no buffer, o Client deve descartar silenciosamente a resposta tardia (`call.cancelled === true` -> `RESPONSE TARDIO DESCARTADO`). A alternativa B erra em ambos os pontos (permite cancelar `initialize` e aproveita resposta já abortada). A alternativa C viola a regra de resposta única por `id` do JSON-RPC 2.0 e usa `-32700` (*Parse error*) indevidamente. A alternativa D inventa transição ilegal para `OPERATIONAL`.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#ciclo-de-vida-capability-negotiation",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification/latest/basic/lifecycle",
+      "officialDocLabel": "MCP Specification – Lifecycle & JSON-RPC Messages"
+    },
+    {
+      "id": "m03-s01-q20",
+      "sessionId": "3.1",
+      "subtopicTag": "Ciclo de Vida do Protocolo: Initialize, Capability Negotiation e Terminação",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Compare a **Negociação de Versão** e o **Encerramento Gracioso (*Graceful Shutdown*)** no MCP em relação ao LSP. Quais comportamentos são obrigatórios segundo a especificação?",
+      "options": [
+        "Na negociação de versão, se o Server retornar uma versão antiga não suportada pelo Client, o Client deve continuar operando em modo degradado ignorando `protocolVersion`; no encerramento, o MCP exige obrigatoriamente as mensagens JSON-RPC `shutdown` seguidas de `exit`.",
+        "Na negociação de versão, o Client propõe sua maior versão (`YYYY-MM-DD`) e o Server ecoa se suportá-la ou devolve a mais recente que suporta — devendo o Client encerrar a conexão imediatamente caso não a suporte; já o *shutdown* delega à camada de transporte: fechar `stdin` (EOF $\\to$ saída `0`, escalonando para `SIGTERM`/`SIGKILL` após janela de graça) no `stdio`, ou fechar SSE + `HTTP DELETE` com `Mcp-Session-Id` em sessões *stateful* no `Streamable HTTP`.",
+        "Em `stdio`, o Client envia imediatamente `SIGKILL` sem fechar `stdin` para garantir que nenhum recurso de banco seja liberado antes da hora.",
+        "Em `Streamable HTTP`, o encerramento ocorre apenas por timeout de 24 horas no balanceador, sendo proibido enviar `HTTP DELETE` ao endpoint MCP."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Conforme as Seções 4.1 e 4.4: (1) na negociação de versão, o Client propõe sua versão máxima (`YYYY-MM-DD`), o Server responde com ela ou com a mais recente que suporta, e se o Client não suportar a versão devolvida, **deve encerrar a conexão imediatamente**; (2) diferentemente do LSP (`shutdown` + `exit` em JSON-RPC), o MCP encerra na **camada de transporte**: fechamento de `stdin` (EOF) seguido de escalonamento `SIGTERM`/`SIGKILL` após janela de graça de `2–5s` em `stdio`, e fechamento de streams SSE + `HTTP DELETE` com cabeçalho `Mcp-Session-Id` em sessões *stateful* no `Streamable HTTP`. A alternativa A aplica erroneamente as mensagens de shutdown do LSP ao MCP e ignora incompatibilidade de versão. As alternativas C e D contrariam o encerramento gracioso em `stdio` e `Streamable HTTP`.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#ciclo-de-vida-capability-negotiation",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification/latest/basic/lifecycle",
+      "officialDocLabel": "MCP Specification – Lifecycle & JSON-RPC Messages"
+    },
+    {
+      "id": "m03-s01-q21",
+      "sessionId": "3.1",
+      "subtopicTag": "Anatomia de Mensagens JSON-RPC 2.0: Requests, Responses, Notifications e Erros",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Considerando os quatro esquemas formais de mensagens JSON-RPC 2.0 no MCP (*Request*, *Success Response*, *Error Response* e *Notification*), qual regra estrutural é **reforçada pela especificação MCP** em relação ao campo `id`?",
+      "options": [
+        "Em um `Request`, o campo `id` (`string | number`) jamais pode ser `null` (valor reservado exclusivamente a respostas de erro em que o `id` original não pôde ser lido, como `-32700`); já em uma `Notification`, o campo `id` deve estar ausente e nunca gera resposta.",
+        "Toda `Notification` deve carregar `\"id\": null` para indicar que a resposta esperada deve ser descartada pelo transporte.",
+        "Em uma `Response`, os campos `result` e `error` devem estar presentes simultaneamente para facilitar a leitura pelo Host.",
+        "Apenas o MCP Client pode atribuir valores numéricos ao campo `id`, enquanto o MCP Server é proibido de enviar qualquer mensagem com `id`."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. A Seção 5.1 destaca exatamente a regra reforçada pelo MCP sobre o JSON-RPC 2.0: todo `Request` exige `id` do tipo `string | number` estritamente não-nulo (`null` só aparece em respostas de erro quando o parser não conseguiu extrair o `id`), `result` e `error` são mutuamente exclusivos em `Response`, e `Notification` não possui `id` nem produz resposta. A alternativa B erra porque uma mensagem com `\"id\": null` e `method` seria classificada como `Request` inválido (`-32600`), não como `Notification`. A alternativa C viola a exclusividade mútua entre `result` e `error`. A alternativa D ignora requisições iniciadas pelo Server (que usam seu próprio `id`, como `\"srv-req-7\"`).",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#anatomia-mensagens-json-rpc",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification/latest/basic/lifecycle",
+      "officialDocLabel": "MCP Specification – Lifecycle & JSON-RPC Messages"
+    },
+    {
+      "id": "m03-s01-q22",
+      "sessionId": "3.1",
+      "subtopicTag": "Anatomia de Mensagens JSON-RPC 2.0: Requests, Responses, Notifications e Erros",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Um servidor MCP envia no canal o quadro `{\"jsonrpc\": \"2.0\", \"id\": \"srv-req-7\", \"method\": \"roots/list\"}`. O que essa mensagem evidencia sobre o modelo de comunicação entre Client e Server no MCP?",
+      "options": [
+        "Um bug de inversão de transporte no qual o servidor perdeu o controle de `stdout` e passou a se comportar como navegador web.",
+        "Uma notificação unidirecional que não deve receber nenhuma resposta do Client porque o `id` começa com `\"srv-\"`.",
+        "Que *Client* e *Server* designam papéis lógicos da sessão e não quem inicia chamadas RPC: desde que a capacidade tenha sido negociada no handshake, o Server pode iniciar um `Request` com seu próprio espaço de `id` (como `roots/list` ou `sampling/createMessage`) aguardando exatamente uma `Response` do Client.",
+        "Que todo MCP Server pode consultar irrestritamente qualquer diretório do sistema operacional do usuário sem aprovação prévia nem negociação de capacidade."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Na Seção 5.3, o protocolo deixa claro que *Client* e *Server* são papéis lógicos da sessão: a bidirecionalidade do JSON-RPC 2.0 permite requisições iniciadas pelo Server (*Server-Initiated*) com seu próprio `id` (`\"srv-req-7\"`), exigindo exatamente uma `Response` do Client quando a respectiva capacidade (`roots` ou `sampling`) foi negociada. A alternativa A confunde chamadas reversas legítimas com bug de transporte. A alternativa B está errada porque qualquer mensagem com `method` e `id` não-nulo é um `Request` (não `Notification`) e exige `Response`. A alternativa D é falsa porque `roots/list` justamente consulta apenas os diretórios explicitamente autorizados pelo Host/usuário após negociação.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#anatomia-mensagens-json-rpc",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Official Specification – Core Architecture"
+    },
+    {
+      "id": "m03-s01-q23",
+      "sessionId": "3.1",
+      "subtopicTag": "Anatomia de Mensagens JSON-RPC 2.0: Requests, Responses, Notifications e Erros",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "foundation",
+      "question": "Durante a depuração de um servidor MCP local via `stdio`, o inspetor interceptou os quadros e erros abaixo. Qual é a causa raiz do erro `-32700` no Frame A e qual violação estrutural provocou o erro `-32600` no Frame B?",
+      "codeSnippet": "// Frame A (S->C capturado no stream stdout):\n[DEBUG] Connected to PostgreSQL pool on localhost:5432\n// Auto-retorno do inspetor: {\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error: invalid JSON frame\"}}\n\n// Frame B (C->S enviado pelo cliente):\n{\"jsonrpc\":\"2.0\",\"id\":null,\"method\":\"tools/list\"}\n// Auto-retorno do inspetor: {\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Invalid Request: id cannot be null\"}}",
+      "options": [
+        "O código `-32700` significa *Method not found* por falta de `tools/list`, e `-32600` significa *Internal error* no pool do PostgreSQL.",
+        "O código `-32700` ocorreu porque a mensagem `[DEBUG]` deveria usar aspas simples em JSON, e `-32600` ocorreu porque `tools/list` exige transporte HTTP em vez de `stdio`.",
+        "O código `-32700` indica que a sessão já atingiu o limite de `256` requisições em `stdio`, e `-32600` indica que falta o campo `\"result\": {}` dentro do `Request`.",
+        "No Frame A, o erro `-32700` (*Parse error*, sempre com `id: null`) ocorreu porque o servidor escreveu logs de depuração em `stdout` (via `console.log()`/`print()`) corrompendo o stream NDJSON em vez de direcioná-los para `stderr`; no Frame B, o erro `-32600` (*Invalid Request*) ocorreu porque o MCP proíbe `id: null` em `Request`."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Conforme a tabela de códigos da Seção 5.2 e o `McpWireInspector`: (1) `-32700` (*Parse error*, `id: null`) sinaliza JSON inválido no stream, cuja causa clássica em `stdio` é usar `console.log()` ou `print()` escrevendo texto livre em `stdout` em vez de `stderr`; (2) `-32600` (*Invalid Request*) ocorre em violações estruturais como `id: null` em um `Request`, ausência de `\"jsonrpc\": \"2.0\"` ou método operacional antes de `initialized`. A alternativa A troca os significados oficiais (`-32601` é *Method not found* e `-32603` é *Internal error*). A alternativa B é falsa porque JSON não usa aspas simples nem `tools/list` depende de HTTP. A alternativa C inventa um limite de 256 requisições e mistura campos de `Response` em `Request`.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#anatomia-mensagens-json-rpc",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification/latest/basic/lifecycle",
+      "officialDocLabel": "MCP Specification – Lifecycle & JSON-RPC Messages"
+    },
+    {
+      "id": "m03-s01-q24",
+      "sessionId": "3.1",
+      "subtopicTag": "Anatomia de Mensagens JSON-RPC 2.0: Requests, Responses, Notifications e Erros",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Compare os dois payloads de resposta abaixo quando um agente invoca `tools/call` para buscar uma fatura inexistente (`inv_999`) ou envia um tipo de parâmetro inválido. Qual implementação respeita a **Regra de Ouro** entre erro de protocolo JSON-RPC e erro recuperável de domínio no MCP?",
+      "codeSnippet": "// Implementação 1 (quando inv_999 não existe no banco):\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"error\": { \"code\": -32603, \"message\": \"Internal error: Fatura inv_999 não encontrada.\" }\n}\n\n// Implementação 2 (quando inv_999 não existe no banco):\n{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"result\": {\n    \"isError\": true,\n    \"content\": [{ \"type\": \"text\", \"text\": \"Fatura inv_999 não encontrada. Verifique o ID e tente novamente.\" }]\n  }\n}",
+      "options": [
+        "A Implementação 1 está correta porque toda falha de regra de negócio deve retornar `-32603` (*Internal error*) ou `-32601` (*Method not found*) para encerrar a sessão imediatamente.",
+        "A Implementação 2 está correta para falhas recuperáveis de domínio (`inv_999` não encontrada), pois retorna `result` com `\"isError\": true` devolvendo diagnóstico acionável ao LLM para autocorreção no próximo turno; erros JSON-RPC como `-32602` (*Invalid params*) ou `-32603` (*Internal error*) ficam reservados a falhas de contrato de protocolo ou quebra interna do motor RPC.",
+        "Ambas violam o JSON-RPC 2.0 porque uma resposta `result` nunca pode carregar o booleano `isError`, devendo omitir `result` e enviar uma `Notification` separada.",
+        "A Implementação 1 é preferível apenas porque permite enviar `result` e `error` no mesmo objeto JSON para que o Host escolha qual exibir."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. A Regra de Ouro da Seção 5.2 distingue claramente falhas da camada de protocolo (`-32700` a `-32603`, além de `-32000..-32099` como `-32001` timeout ou `-32002` resource not found) de falhas de negócio em chamadas `tools/call` sintaticamente válidas: retornar `result` com `\"isError\": true` e `content[]` explicativo entrega o erro ao contexto do LLM para que o agente corrija o argumento no turno seguinte em vez de tratar uma regra de negócio como queda do servidor RPC. A alternativa A desperdiça a capacidade de recuperação agêntica e usa `-32603`/`-32601` fora de propósito. A alternativa C é falsa pois `isError` faz parte do contrato padrão de `CallToolResult`. A alternativa D viola a exclusividade mútua entre `result` e `error` no JSON-RPC 2.0.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#anatomia-mensagens-json-rpc",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification/latest/basic/lifecycle",
+      "officialDocLabel": "MCP Specification – Lifecycle & JSON-RPC Messages"
+    },
+    {
+      "id": "m03-s01-q25",
+      "sessionId": "3.1",
+      "subtopicTag": "Anatomia de Mensagens JSON-RPC 2.0: Requests, Responses, Notifications e Erros",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise a lógica da classe `McpWireInspector` (Seção 5.4) e o `wireTrace` executado sobre ela abaixo. Qual será exatamente a sequência de estados da FSM, os dois auto-retornos emitidos e os registros finais do trace?",
+      "codeSnippet": "// Trecho resumido de McpWireInspector:\n// - method === 'initialize': exige state === 'UNINITIALIZED', muda para 'INITIALIZING'\n// - method !== 'ping' && state !== 'OPERATIONAL': retorna erro -32600\n// - method === 'notifications/initialized' && state === 'INITIALIZING' && negotiatedVersion: muda para 'OPERATIONAL'\n// - onResponse com call.cancelled === true: loga RESPONSE TARDIO DESCARTADO\n\nconst wireTrace: Array<[\"C->S\" | \"S->C\", string]> = [\n  [\"C->S\", '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{}}}'],\n  [\"C->S\", '{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}'],\n  [\"S->C\", '{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{\"tools\":{}}}}'],\n  [\"C->S\", '{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}'],\n  [\"S->C\", \"[DEBUG] Connected to PostgreSQL pool on localhost:5432\"],\n  [\"C->S\", '{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"get_invoice\",\"arguments\":{\"invoiceId\":\"inv_999\"}}}'],\n  [\"S->C\", '{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Fatura inv_999 não encontrada.\"}]}}'],\n  [\"C->S\", '{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"export_ledger\",\"arguments\":{\"year\":2025}}}'],\n  [\"C->S\", '{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":4,\"reason\":\"Abortado pelo usuário\"}}'],\n  [\"S->C\", '{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"CSV 120k linhas\"}]}}']\n];",
+      "options": [
+        "O quadro `id: 2` (`tools/list`) passa normalmente porque `initialize` já foi enviado; apenas o quadro `[DEBUG]` retorna `-32600` e o estado final permanece em `INITIALIZING`.",
+        "O quadro `id: 2` retorna `-32601` (*Method not found*), a notificação `notifications/initialized` falha porque `negotiatedVersion` só é preenchida após `tools/call`, e o estado final encerra como `CLOSED`.",
+        "O quadro `id: 3` com `isError: true` dispara auto-retorno `-32603` na função `inspectLine`, fazendo o inspetor ignorar os quadros de `id: 4`.",
+        "O quadro `id: 2` (`tools/list` antes de `notifications/initialized`) gera auto-retorno `-32600` (*Server not initialized*); após `InitializeResult` (`id: 1`) preencher `negotiatedVersion` e chegar `notifications/initialized`, o estado avança `UNINITIALIZED` $\\to$ `INITIALIZING` $\\to$ `OPERATIONAL`; a linha `[DEBUG]` gera auto-retorno `-32700` (`id: null`); `id: 3` é registrado com `[isError=true]`; a resposta tardia de `id: 4` é descartada (`RESPONSE TARDIO DESCARTADO`); e o estado final é `OPERATIONAL`."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Acompanhando a execução linha a linha do `McpWireInspector`: (1) `initialize` (`id: 1`) transiciona `UNINITIALIZED` $\\to$ `INITIALIZING`; (2) `tools/list` (`id: 2`) é bloqueado antes de `OPERATIONAL` retornando `-32600` (diferente de `ping`, que é explicitamente excepcionado em `method !== \"ping\"`); (3) `InitializeResult` (`id: 1`) grava `negotiatedVersion = \"2025-03-26\"`, permitindo que `notifications/initialized` transicione `INITIALIZING` $\\to$ `OPERATIONAL`; (4) a linha `[DEBUG]` em `S->C` falha no `JSON.parse` gerando `-32700` com `id: null`; (5) `id: 3` é logado como `RESPONSE OK [isError=true]` sem gerar erro JSON-RPC; e (6) a resposta tardia de `id: 4` encontra `call.cancelled === true` e é descartada, encerrando em `OPERATIONAL`. As alternativas A, B e C contradizem diretamente as condições da FSM, os códigos de erro retornados (`-32600` e `-32700`) e o tratamento não-fatal de `isError: true`.",
+      "chapterAnchor": "cap-01-visao-geral-arquitetura-mcp#anatomia-mensagens-json-rpc",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification/latest/basic/lifecycle",
+      "officialDocLabel": "MCP Specification – Lifecycle & JSON-RPC Messages"
+    }
+  ]
+}

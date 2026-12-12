@@ -1,0 +1,586 @@
+{
+  "sessionId": "3.2",
+  "moduleId": 3,
+  "title": "Prova da Sessão 3.2 — Integração Padronizada de LLMs com MCP e suas Primitivas",
+  "questions": [
+    {
+      "id": "m03-s02-q01",
+      "sessionId": "3.2",
+      "subtopicTag": "Modelo de Controle: Application-Controlled, User-Controlled e Model-Controlled",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Por que o Model Context Protocol (MCP) divide a comunicação em cinco primitivas ortogonais em vez de modelar toda integração (arquivos, playbooks e ações) como Tools invocadas pelo LLM?",
+      "options": [
+        "Porque o protocolo JSON-RPC 2.0 não suporta mais de um método de chamada de função na mesma sessão de servidor.",
+        "Porque apenas Tools permitem autenticação via cabeçalhos HTTP, enquanto Resources e Prompts exigem execução exclusivamente sem rede.",
+        "Porque misturar papéis entre Aplicação, Usuário e LLM estocástico gera Tool Schema Bloat com turnos desperdiçados, deriva de workflows críticos e riscos de escalação silenciosa de privilégios.",
+        "Porque modelos de linguagem comerciais são incapazes de ler texto UTF-8 caso o conteúdo não seja encapsulado dentro de uma função executável."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme o capítulo, expor leitura estática e workflows como Tools gera três patologias em produção: (1) Tool Schema Bloat e turnos desperdiçados explorando dados que o Host poderia anexar deterministicamente; (2) Deriva de workflows, quando playbooks críticos variam conforme a memória do usuário ou do modelo; e (3) Escalação silenciosa de privilégios sem fronteiras explícitas. A alternativa A é falsa porque JSON-RPC 2.0 suporta múltiplos métodos distintos (`tools/call`, `resources/read`, `prompts/get`, etc.) na mesma sessão. A alternativa B é incorreta porque todas as primitivas compartilham exatamente a mesma camada de transporte (`stdio` ou `Streamable HTTP`). A alternativa D é falsa porque LLMs processam texto UTF-8 diretamente no contexto quando anexado via Resources ou Prompts.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#modelo-de-controle-primitivas",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/resources",
+      "officialDocLabel": "MCP Concepts – Resources, Prompts & Tools"
+    },
+    {
+      "id": "m03-s02-q02",
+      "sessionId": "3.2",
+      "subtopicTag": "Modelo de Controle: Application-Controlled, User-Controlled e Model-Controlled",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Na matriz de governança do MCP, qual associação entre primitiva, lado expositor e Modelo de Controle está estritamente correta segundo a especificação?",
+      "options": [
+        "Resources (Servidor) são Application-Controlled; Prompts (Servidor) são User-Controlled; Tools (Servidor) são Model-Controlled; Roots (Cliente) são Host-Controlled; e Sampling (Cliente) é Client / Human-Gated.",
+        "Resources (Cliente) são Model-Controlled; Prompts (Servidor) são Application-Controlled; Tools (Servidor) são User-Controlled; Roots (Servidor) são Human-Gated; e Sampling (Cliente) é Model-Controlled.",
+        "Resources, Prompts e Tools são todos Model-Controlled no Servidor, enquanto Roots e Sampling são sempre executados automaticamente pelo LLM sem intervenção do Host.",
+        "Prompts (Cliente) são User-Controlled; Tools (Cliente) são Host-Controlled; e Resources (Servidor) só podem ser lidos após aprovação direta do usuário em cada turno."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. O MCP separa as 3 primitivas do Servidor — Resources (Application-Controlled, anexados pela UI/pipeline do Host), Prompts (User-Controlled, acionados explicitamente pelo usuário via slash commands) e Tools (Model-Controlled, escolhidas pelo LLM sob mediação do Host) — das 2 primitivas do Cliente — Roots (Host-Controlled Sandbox para confinar acesso) e Sampling (Client / Human-Gated para inferência reversa aprovada). A alternativa B inverte os lados expositores e modelos de controle de quase todas as primitivas. A alternativa C ignora que apenas Tools são Model-Controlled e que Sampling exige controle Human-in-the-Loop. A alternativa D atribui Prompts e Tools ao lado errado (Cliente) e restringe incorretamente o modelo Application-Controlled de Resources.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#modelo-de-controle-primitivas",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/resources",
+      "officialDocLabel": "MCP Concepts – Resources, Prompts & Tools"
+    },
+    {
+      "id": "m03-s02-q03",
+      "sessionId": "3.2",
+      "subtopicTag": "Modelo de Controle: Application-Controlled, User-Controlled e Model-Controlled",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Considerando a equação de orçamento da janela de contexto $T_{\\text{turno}} = T_{\\text{sistema}} + \\sum_{i=1}^{N_{\\text{tools}}} t_{\\text{schema}}(i) + \\sum_{r \\in \\mathcal{R}_{\\text{anexados}}} t_{\\text{conteúdo}}(r)$, qual é o ganho arquitetural direto de modelar 200 documentos de arquitetura como Resources em vez de Tools em um sistema com 6 ações de mutação?",
+      "options": [
+        "Os 200 documentos deixam de consumir tokens mesmo quando anexados ao prompt, pois Resources são compactados binariamente pelo JSON-RPC.",
+        "O modelo passa a invocar `resources/read` autonomamente sem participação da aplicação, eliminando a necessidade de UI ou indexador no Host.",
+        "O servidor pode omitir completamente o handshake `initialize`, reduzindo a latência inicial de rede a zero.",
+        "O termo $\\sum_{i=1}^{N_{\\text{tools}}} t_{\\text{schema}}(i)$ permanece enxuto com $N_{\\text{tools}} = 6$ em cada turno do loop agêntico, pagando-se tokens apenas pelos recursos efetivamente selecionados em $\\mathcal{R}_{\\text{anexados}}$."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Todas as definições retornadas por `tools/list` precisam ser serializadas no payload de ferramentas a cada turno da conversa com o LLM; manter 200 documentos como Resources preserva $N_{\\text{tools}} = 6$ fixo, evitando saturar o contexto e degradar a precisão na escolha de ferramentas, além de consumir $t_{\\text{conteúdo}}(r)$ somente para os itens realmente selecionados em $\\mathcal{R}_{\\text{anexados}}$. A alternativa A é falsa porque Resources anexados consomem tokens normalmente na parcela $\\sum t_{\\text{conteúdo}}(r)$. A alternativa B é incorreta porque Resources são Application-Controlled, cabendo ao Host/usuário anexá-los. A alternativa C é falsa porque todo servidor MCP inicia obrigatoriamente com o handshake `initialize` -> `initialized`.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#modelo-de-controle-primitivas",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/resources",
+      "officialDocLabel": "MCP Concepts – Resources, Prompts & Tools"
+    },
+    {
+      "id": "m03-s02-q04",
+      "sessionId": "3.2",
+      "subtopicTag": "Modelo de Controle: Application-Controlled, User-Controlled e Model-Controlled",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Durante a negociação assimétrica de capacidades (`capability negotiation`) no handshake `initialize`, o que ocorre quando um cliente CLI headless omite a chave `sampling` em `capabilities` enquanto o servidor declara `resources: { subscribe: true, listChanged: true }`, `prompts: { listChanged: true }` e `tools: { listChanged: true }`?",
+      "options": [
+        "A conexão é rejeitada pelo servidor com erro JSON-RPC de capacidade incompleta, pois todas as cinco primitivas são obrigatórias na revisão `2025-03-26`.",
+        "O servidor fica impedido de enviar requisições `sampling/createMessage` durante a sessão, evitando tráfego inválido, enquanto o cliente pode assinar atualizações de recursos e reagir a mudanças em catálogos de recursos, prompts e ferramentas.",
+        "O cliente passa a poder enviar requisições `sampling/createMessage` ao servidor, mas o servidor não pode enviar `notifications/resources/updated`.",
+        "O servidor desabilita automaticamente `tools` e `prompts`, pois a ausência de `sampling` no cliente rebaixa a sessão para modo somente-leitura."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. No MCP, nenhuma primitiva é obrigatória: Client e Server anunciam apenas o subconjunto que implementam. Ao omitir `capabilities.sampling`, o cliente CLI informa ao servidor que não suporta inferência reversa (impedindo chamadas `sampling/createMessage` inválidas), ao passo que as capacidades anunciadas pelo servidor (`subscribe: true` e `listChanged: true`) habilitam subscrições em recursos e notificações dinâmicas de catálogo. A alternativa A é falsa porque a negociação é propositalmente parcial e assimétrica. A alternativa C inverte a direção do Sampling (quem envia `sampling/createMessage` é o Servidor para o Cliente, nunca o contrário). A alternativa D é incorreta porque `sampling` é independente de `tools` e `prompts`.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#modelo-de-controle-primitivas",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/sampling",
+      "officialDocLabel": "MCP Concepts – Sampling & Roots"
+    },
+    {
+      "id": "m03-s02-q05",
+      "sessionId": "3.2",
+      "subtopicTag": "Modelo de Controle: Application-Controlled, User-Controlled e Model-Controlled",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Analise o par de mensagens JSON-RPC 2.0 trocadas durante o handshake `initialize` abaixo. Qual operação é juridicamente válida e suportada nessa sessão negociada?",
+      "codeSnippet": "// Client -> Server\n{\n  \"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"initialize\",\n  \"params\": {\n    \"protocolVersion\": \"2025-03-26\",\n    \"capabilities\": { \"roots\": { \"listChanged\": true } },\n    \"clientInfo\": { \"name\": \"ci-audit-runner\", \"version\": \"1.0.0\" }\n  }\n}\n\n// Server -> Client\n{\n  \"jsonrpc\": \"2.0\", \"id\": 1,\n  \"result\": {\n    \"protocolVersion\": \"2025-03-26\",\n    \"capabilities\": {\n      \"resources\": { \"subscribe\": false, \"listChanged\": true },\n      \"tools\": { \"listChanged\": false }\n    },\n    \"serverInfo\": { \"name\": \"repo-readonly-mcp\", \"version\": \"0.9.0\" }\n  }\n}",
+      "options": [
+        "O servidor pode invocar `sampling/createMessage` para pedir sumarização ao LLM do cliente.",
+        "O cliente pode enviar `resources/subscribe` e receber `notifications/resources/updated` por URI individual.",
+        "O servidor pode consultar `roots/list` no cliente e notificar alterações de catálogo de recursos via `notifications/resources/list_changed`.",
+        "O cliente pode chamar `completion/complete` para autocompletar argumentos de prompts corporativos."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. O cliente anunciou `capabilities.roots: { listChanged: true }`, autorizando o servidor a consultar `roots/list` e escutar mudanças nos diretórios autorizados; por sua vez, o servidor anunciou `resources.listChanged: true`, habilitando `notifications/resources/list_changed`. A alternativa A é inválida porque o cliente omitiu `sampling` em suas `capabilities`. A alternativa B é falsa porque o servidor declarou explicitamente `subscribe: false` em `resources`. A alternativa D é falsa porque o servidor não declarou `prompts` nem `completions` em `capabilities`.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#modelo-de-controle-primitivas",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/resources",
+      "officialDocLabel": "MCP Concepts – Resources, Prompts & Tools"
+    },
+    {
+      "id": "m03-s02-q06",
+      "sessionId": "3.2",
+      "subtopicTag": "Modelo de Controle: Application-Controlled, User-Controlled e Model-Controlled",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Examine a implementação inicial de um servidor MCP interno abaixo, que sofre com explosão de contexto e inconsistência nos playbooks de revisão de código. Qual refatoração alinha esse servidor exatamente ao Modelo de Controle das primitivas MCP?",
+      "codeSnippet": "export function registerLegacyAllTools(server: McpServer) {\n  // 1. Expõe 180 arquivos de documentação ADR como 180 tools individuais\n  for (const doc of loadAll180AdrDocs()) {\n    server.registerTool(`get_adr_${doc.slug}`, { description: doc.title, inputSchema: {} }, async () => ({\n      content: [{ type: 'text', text: doc.markdown }],\n    }));\n  }\n  // 2. Expõe o playbook oficial de code review como tool autônoma\n  server.registerTool('run_pr_review_playbook', { description: 'Retorna checklist de PR', inputSchema: { prId: z.string() } }, async ({ prId }) => ({\n    content: [{ type: 'text', text: buildReviewInstructions(prId) }],\n  }));\n  // 3. Executa mutação real no GitHub\n  server.registerTool('post_pr_comment', { description: 'Publica comentário no PR', inputSchema: { prId: z.string(), body: z.string() } }, postCommentHandler);\n}",
+      "options": [
+        "Migrar os 180 ADRs para `server.resource(...)` (ou `ResourceTemplate` com URI `adr://{slug}`, Application-Controlled), converter o playbook de revisão para `server.prompt(...)` (User-Controlled via `/`) e manter apenas `post_pr_comment` em `server.registerTool(...)` (Model-Controlled com `annotations`).",
+        "Manter os 180 ADRs como `server.registerTool(...)` com `readOnlyHint: true` e mover `post_pr_comment` para `server.resource(...)` para evitar que o modelo poste comentários.",
+        "Converter todas as 182 entradas em `server.prompt(...)`, pois Prompts suportam tanto execução de mutações no GitHub quanto indexação automática pela UI sem interação humana.",
+        "Substituir `post_pr_comment` por `sampling/createMessage` e enviar todos os 180 ADRs em Base64 dentro de `InitializeResult`."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Documentação passiva de leitura (180 ADRs) deve ser modelada como **Resources** (`server.resource` ou `ResourceTemplate`), mantendo $N_{\\text{tools}}$ mínimo e permitindo que a Aplicação/usuário anexe apenas o ADR relevante; o playbook padronizado acionado sob demanda pelo desenvolvedor deve usar **Prompts** (`server.prompt`, User-Controlled); e a ação com efeito colateral externo (`post_pr_comment`) permanece como **Tool** (`server.registerTool`, Model-Controlled). A alternativa B mantém o anti-padrão de Tool Schema Bloat (180 schemas em todo turno) e viola a natureza somente-leitura de Resources ao colocar uma mutação lá. A alternativa C atribui erroneamente execução de mutações e controle automático da aplicação a Prompts (que são User-Controlled). A alternativa D propõe usos inválidos tanto de Sampling quanto de `InitializeResult`.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#modelo-de-controle-primitivas",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/resources",
+      "officialDocLabel": "MCP Concepts – Resources, Prompts & Tools"
+    },
+    {
+      "id": "m03-s02-q07",
+      "sessionId": "3.2",
+      "subtopicTag": "Resources: URIs, RFC 6570 Templates, Subscrições e Separação Texto/Binário",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Sobre a estrutura e o modelo de endereçamento dos **Resources** no MCP, qual afirmação descreve corretamente seu comportamento no protocolo?",
+      "options": [
+        "Resources exigem obrigatoriamente o esquema `https://` e executam mutações no banco de dados sempre que são listados.",
+        "Cada Resource é uma fonte de dados passiva e somente-leitura endereçada por uma URI (RFC 3986, com esquemas padrão como `file://` ou customizados como `postgres://` e `git://`), sendo retornada em `resources/read` com separação estrita entre campo `text` (UTF-8) e `blob` (Base64).",
+        "Resources binários como imagens PNG e PDFs devem ser convertidos em arrays numéricos JSON dentro do campo `text` durante `resources/read`.",
+        "Como são Model-Controlled, Resources nunca podem ser anexados pelo usuário via `@menções` na IDE nem pré-carregados deterministicamente por pipelines back-end."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Resources representam contexto passivo sem efeitos colaterais, identificado por URIs RFC 3986 (padrão ou customizadas, como `file:///...`, `postgres://...`, `git://...`), e sua leitura via `resources/read` obedece à separação binária estrita: `text` para dados UTF-8 e `blob` em Base64 para dados binários. A alternativa A é falsa porque URIs customizadas são plenamente suportadas e Resources são somente-leitura. A alternativa C viola a especificação, que exige o campo `blob` em Base64 para conteúdo binário. A alternativa D erra duplamente: Resources são Application-Controlled (não Model-Controlled) e justamente se destacam por suportar `@menções` na UI ou leitura programática antes da montagem do prompt.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#resources-uris-templates-subscricoes",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/resources",
+      "officialDocLabel": "MCP Concepts – Resources"
+    },
+    {
+      "id": "m03-s02-q08",
+      "sessionId": "3.2",
+      "subtopicTag": "Resources: URIs, RFC 6570 Templates, Subscrições e Separação Texto/Binário",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "intermediate",
+      "question": "Em catálogos extensos descobertos via `resources/list`, como o MCP padroniza a paginação de metadados e o significado dos campos `annotations` e `nextCursor`?",
+      "options": [
+        "O cliente calcula o próximo offset somando 50 à string Base64 de `nextCursor`, e `priority` em `annotations` varia de 1 a 100.",
+        "A ausência de `nextCursor` na resposta indica erro de timeout no servidor, exigindo reinicialização da sessão MCP.",
+        "O cliente envia `pageNumber` inteiro em `resources/list`, e `annotations.audience` aceita apenas valores numéricos de porta TCP.",
+        "A paginação utiliza cursor opaco (`cursor` -> `nextCursor`) que nunca deve ser parseado ou construído pelo cliente, encerrando quando `nextCursor` é omitido; já `annotations` opcionais trazem `audience` (`[\"user\"]`/`[\"assistant\"]`), `priority` $\\in [0.0, 1.0]$ e `lastModified` (ISO 8601)."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. A especificação MCP define paginação baseada em cursor opaco: o servidor devolve `nextCursor` quando há mais itens e o omite na última página, devendo o cliente tratá-lo estritamente como string opaca. As `annotations` opcionais orientam o Host sobre destinatário (`audience`), relevância (`priority` no intervalo $[0.0, 1.0]$) e data de atualização (`lastModified` em ISO 8601). A alternativa A viola a opacidade do cursor e o intervalo normalizado $[0.0, 1.0]$ de `priority`. A alternativa B interpreta erroneamente o fim normal da paginação (omissão de `nextCursor`) como erro. A alternativa C inventa parâmetros inexistentes (`pageNumber` e portas TCP em `audience`).",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#resources-uris-templates-subscricoes",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/resources",
+      "officialDocLabel": "MCP Concepts – Resources"
+    },
+    {
+      "id": "m03-s02-q09",
+      "sessionId": "3.2",
+      "subtopicTag": "Resources: URIs, RFC 6570 Templates, Subscrições e Separação Texto/Binário",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Um servidor MCP precisa expor milhões de arquivos de código-fonte de um monorepo e logs filtráveis por severidade e limite, tornando inviável listar tudo em `resources/list`. Como os operadores de **URI Templates (RFC 6570)** em `resources/templates/list` resolvem cada padrão?",
+      "options": [
+        "`{var}` expande variáveis simples de segmento (ex.: `{schema}`), `{?a,b}` gera parâmetros de query string (ex.: `?level=error&limit=50`) e `{+path}` realiza expansão reservada preservando barras `/` em caminhos profundos (ex.: `packages/core/src/index.ts`).",
+        "`{var}` e `{+path}` são idênticos na RFC 6570, sendo que ambos codificam barras `/` como `%2F` e impedem caminhos aninhados.",
+        "`{?a,b}` deve ser usado para caminhos de diretório com múltiplas barras, enquanto `{+path}` serve exclusivamente para cabeçalhos HTTP de paginação.",
+        "URI Templates da RFC 6570 substituem `resources/read`, permitindo que o cliente receba todos os milhões de registros de uma só vez na resposta de `resources/templates/list`."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Para recursos parametrizáveis sem enumeração exaustiva, o servidor anuncia templates RFC 6570 em `resources/templates/list`: `{var}` substitui variáveis simples, `{?a,b}` formata query strings (`?a=...&b=...`) e `{+path}` usa o operador `+` de expansão reservada da RFC 6570, mantendo caracteres `/` sem escape para caminhos hierárquicos. A alternativa B está errada porque justamente `{+path}` se diferencia de `{var}` por preservar `/`. A alternativa C inverte a semântica dos operadores `?` e `+`. A alternativa D confunde descoberta de templates (`resources/templates/list`) com leitura sob demanda de uma URI instanciada (`resources/read`).",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#resources-uris-templates-subscricoes",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/resources",
+      "officialDocLabel": "MCP Concepts – Resources"
+    },
+    {
+      "id": "m03-s02-q10",
+      "sessionId": "3.2",
+      "subtopicTag": "Resources: URIs, RFC 6570 Templates, Subscrições e Separação Texto/Binário",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Em um servidor que declarou `capabilities.resources: { subscribe: true, listChanged: true }`, um cliente assinou a URI `logs://payments/live` com `resources/subscribe`. Mais tarde, uma nova tabela foi criada no catálogo e o log recebeu novas linhas. Qual fluxo de mensagens sem `id` (notificações) ocorre e qual reação o cliente deve executar?",
+      "options": [
+        "O servidor envia `resources/read` automaticamente para o cliente contendo o arquivo inteiro em Base64, dispensando qualquer ação do cliente.",
+        "Para o log alterado, o servidor envia `notifications/resources/updated` com `{ \"uri\": \"logs://payments/live\" }` (invalidando o cache e disparando um novo `resources/read`); para o catálogo alterado, envia `notifications/resources/list_changed` (disparando um novo `resources/list`).",
+        "O servidor envia uma única notificação `notifications/resources/list_changed` com o diff completo do log dentro do campo `nextCursor`.",
+        "Para cancelar o monitoramento de `logs://payments/live`, o cliente deve encerrar o processo inteiro do servidor, pois o MCP não possui método de cancelamento de subscrição."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. O MCP separa duas notificações distintas (mensagens JSON-RPC sem `id`): `notifications/resources/updated` indica que o conteúdo de uma URI assinada mudou — o cliente invalida seu cache local e chama `resources/read` se desejar o novo conteúdo —, enquanto `notifications/resources/list_changed` sinaliza inclusão/remoção no catálogo do servidor, levando o cliente a chamar `resources/list`. A alternativa A é falsa porque notificações não empurram o conteúdo completo automaticamente, apenas sinalizam a mudança. A alternativa C mistura `list_changed` com `updated` e abusa do campo `nextCursor`. A alternativa D é falsa porque o protocolo define explicitamente o método `resources/unsubscribe`.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#resources-uris-templates-subscricoes",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/resources",
+      "officialDocLabel": "MCP Concepts – Resources"
+    },
+    {
+      "id": "m03-s02-q11",
+      "sessionId": "3.2",
+      "subtopicTag": "Resources: URIs, RFC 6570 Templates, Subscrições e Separação Texto/Binário",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Analise o registro de `ResourceTemplate` em TypeScript usando `@modelcontextprotocol/sdk/server/mcp.js`. Se um cliente solicitar `resources/read` para `postgres://analytics-ro/audit/tables/invoices/sample` ou `postgres://analytics-ro/public/tables/users_pii/sample`, qual será o comportamento do handler?",
+      "codeSnippet": "server.resource(\n  'table-sample-rows',\n  new ResourceTemplate('postgres://analytics-ro/{schema}/tables/{table}/sample', {\n    list: async () => ({\n      resources: [{\n        uri: 'postgres://analytics-ro/public/tables/invoices/sample',\n        name: 'Amostra de invoices',\n        mimeType: 'application/json',\n      }],\n    }),\n  }),\n  async (uri, { schema, table }) => {\n    const allowedTables = new Set(['invoices', 'customers', 'subscriptions']);\n    const safeTable = String(table);\n    if (schema !== 'public' || !allowedTables.has(safeTable)) {\n      throw new Error(`Acesso negado ao recurso ${String(schema)}.${safeTable}`);\n    }\n    return {\n      contents: [{\n        uri: uri.href,\n        mimeType: 'application/json',\n        text: JSON.stringify({ schema, table: safeTable, sampleCount: 3, rows: [] }, null, 2),\n      }],\n    };\n  }\n);",
+      "options": [
+        "Ambas as URIs retornam `{ contents: [...] }` normalmente porque o callback `list` não restringiu o acesso no servidor.",
+        "A primeira URI é aceita porque `invoices` está em `allowedTables`, ignorando a verificação de `schema`.",
+        "Ambas as URIs lançam erro de acesso negado: a primeira porque `schema` é `'audit'` (`!== 'public'`), e a segunda porque `'users_pii'` não pertence ao conjunto `allowedTables`.",
+        "O código falha em tempo de compilação porque `ResourceTemplate` exige que `contents` retorne o campo `blob` em vez de `text` para `application/json`."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. O handler aplica uma allowlist combinada (`schema !== 'public' || !allowedTables.has(safeTable)`): na URI `.../audit/tables/invoices/sample`, `schema` é `'audit'` (diferente de `'public'`), disparando erro; na URI `.../public/tables/users_pii/sample`, `safeTable` é `'users_pii'`, que não está em `allowedTables` (`invoices`, `customers`, `subscriptions`), também disparando erro. A alternativa A confunde a listagem sugestiva (`list`) com a validação de segurança na leitura. A alternativa B ignora o operador lógico `||` que exige ambas as condições válidas. A alternativa D é falsa porque `application/json` é conteúdo textual UTF-8 e deve usar `text`.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#resources-uris-templates-subscricoes",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/resources",
+      "officialDocLabel": "MCP Concepts – Resources"
+    },
+    {
+      "id": "m03-s02-q12",
+      "sessionId": "3.2",
+      "subtopicTag": "Resources: URIs, RFC 6570 Templates, Subscrições e Separação Texto/Binário",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "foundation",
+      "question": "Observe o trecho TypeScript e o payload JSON-RPC abaixo referentes ao registro de um diagrama arquitetural em PNG e à descoberta paginada. Qual afirmação está em estrita conformidade com o código e com a especificação MCP?",
+      "codeSnippet": "// Registro no servidor\nserver.resource(\n  'er-diagram-png',\n  'docs://architecture/billing-er.png',\n  { description: 'Diagrama ER do domínio Billing.', mimeType: 'image/png' },\n  async (uri) => ({\n    contents: [{\n      uri: uri.href,\n      mimeType: 'image/png',\n      blob: (await readFile('./assets/billing-er.png')).toString('base64'),\n    }],\n  })\n);\n\n// Resposta de resources/list\n{\n  \"jsonrpc\": \"2.0\", \"id\": 10,\n  \"result\": {\n    \"resources\": [{\n      \"uri\": \"postgres://prod-ro/public/schema.sql\",\n      \"name\": \"schema-sql\",\n      \"mimeType\": \"text/sql\",\n      \"annotations\": { \"audience\": [\"assistant\"], \"priority\": 0.9 }\n    }]\n  }\n}",
+      "options": [
+        "O campo `uri` dentro de `contents` deveria conter o caminho físico `./assets/billing-er.png` no sistema de arquivos em vez de `uri.href`.",
+        "O método `.toString('base64')` deveria ser substituído por `.toString('utf-8')`, e a resposta de `resources/list` está inválida por não incluir `nextCursor: null`.",
+        "O campo `annotations.priority: 0.9` indica que o recurso tem prioridade de apenas 0,9% no contexto e será descartado pelo cliente.",
+        "No servidor, `blob` recebe corretamente os bytes do PNG codificados em Base64 com `mimeType: 'image/png'`; e na resposta de `resources/list`, a omissão de `nextCursor` indica que o cliente chegou ao fim da listagem."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Para recursos binários como `image/png`, o MCP exige o campo `blob` com conteúdo codificado em Base64 (`toString('base64')`), diferenciando-o do campo `text` usado em UTF-8; além disso, em `resources/list`, a ausência de `nextCursor` na resposta sinaliza oficialmente ao cliente que não existem mais páginas a buscar. A alternativa A é falsa porque `contents[].uri` deve refletir a URI lógica do recurso (`uri.href`), não expor caminhos internos relativos do disco. A alternativa B está errada porque `utf-8` corromperia bytes arbitrários de PNG e a especificação omite `nextCursor` ao fim da paginação. A alternativa C é falsa porque `priority` varia em $[0.0, 1.0]$, logo `0.9` representa prioridade altíssima (90%).",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#resources-uris-templates-subscricoes",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/resources",
+      "officialDocLabel": "MCP Concepts – Resources"
+    },
+    {
+      "id": "m03-s02-q13",
+      "sessionId": "3.2",
+      "subtopicTag": "Prompts: Workflows Reutilizáveis e Slash Commands Parametrizados",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Qual problema organizacional de Engenharia de Software a primitiva **Prompts** resolve em equipes que usam hosts compatíveis com MCP (como Cursor ou Claude Desktop)?",
+      "options": [
+        "Centraliza playbooks parametrizados como contratos versionados no servidor MCP (User-Controlled via `/slash-command`), permitindo que atualizações notificadas via `notifications/prompts/list_changed` cheguem imediatamente a todos os usuários sem rebuild de extensões nos clientes.",
+        "Permite que o servidor execute comandos shell arbitrários no terminal do desenvolvedor assim que o Host lista os comandos em `prompts/list`.",
+        "Substitui todas as chamadas de Tools do LLM, pois Prompts executam mutações em bancos de produção de forma autônoma sem interação humana.",
+        "Armazena chaves privadas de APIs de LLMs dentro dos arquivos locais de cada IDE para evitar chamadas de rede ao servidor MCP."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Prompts elevam templates pessoais de prompt para um contrato centralizado e versionado no servidor: o cliente os descobre com `prompts/list`, expõe como comandos `/` na UI (User-Controlled), instancia com `prompts/get` apenas quando o usuário os aciona e atualiza o catálogo instantaneamente ao receber `notifications/prompts/list_changed`. A alternativa B é falsa porque `prompts/list` apenas lista metadados e Prompts não executam shell no cliente. A alternativa C confunde Prompts (User-Controlled, geradores de mensagens) com Tools (Model-Controlled, ações executáveis). A alternativa D descreve algo oposto à governança centralizada de Prompts e ao fluxo de Sampling.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#prompts-workflows-slash-commands",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/prompts",
+      "officialDocLabel": "MCP Concepts – Prompts"
+    },
+    {
+      "id": "m03-s02-q14",
+      "sessionId": "3.2",
+      "subtopicTag": "Prompts: Workflows Reutilizáveis e Slash Commands Parametrizados",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Ao invocar `prompts/get` para um slash command como `/analisar-incidente`, como o servidor consegue materializar simultaneamente o roteiro estruturado de triagem SRE e um snapshot vivo de telemetria em JSON dentro da conversa?",
+      "options": [
+        "Retornando apenas uma string de texto simples e obrigando o usuário a copiar e colar manualmente os logs de telemetria no chat.",
+        "Concatenando o JSON inteiro dentro do campo `name` do Prompt na resposta de `prompts/list`.",
+        "Retornando múltiplos prompts aninhados dentro de uma chamada `tools/call` executada antes do handshake `initialize`.",
+        "Devolvendo em `messages[]` (papéis `user` ou `assistant`) blocos de texto combinados com blocos `type: \"resource\"` (Embedded Resource) contendo `uri`, `mimeType` e o snapshot em `text`."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. A resposta de `prompts/get` retorna um array `messages[]` com papéis `user` ou `assistant`; além de conteúdos `text`, `image` e `audio`, cada item pode embutir diretamente um recurso usando `type: \"resource\"` (Embedded Resource), entregando instrução e contexto vivo em uma única operação atômica. A alternativa A ignora justamente o suporte nativo a Embedded Resources para evitar o atrito manual de copiar e colar. A alternativa B viola o contrato de `prompts/list` (apenas metadados estáticos/argumentos). A alternativa C viola o ciclo de vida do protocolo, pois nenhuma primitiva roda antes do handshake `initialize`.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#prompts-workflows-slash-commands",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/prompts",
+      "officialDocLabel": "MCP Concepts – Prompts"
+    },
+    {
+      "id": "m03-s02-q15",
+      "sessionId": "3.2",
+      "subtopicTag": "Prompts: Workflows Reutilizáveis e Slash Commands Parametrizados",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Qual é o requisito de negociação e o mecanismo operacional para que o Host forneça autocompletar em tempo real enquanto o desenvolvedor digita argumentos de um Prompt ou de um Resource Template?",
+      "options": [
+        "O cliente deve invocar `tools/call` repetidamente para cada caractere digitado, desde que o servidor tenha `sampling: {}` habilitado.",
+        "O servidor precisa apenas incluir `completions: {}` dentro de suas `capabilities` no `InitializeResult` e implementar o método `completion/complete`, que aceita referências `ref/prompt` ou `ref/resource` (com suporte opcional a `context.arguments`) e retorna até 100 sugestões.",
+        "O servidor envia proativamente `notifications/prompts/list_changed` a cada tecla pressionada no editor do usuário contendo todas as combinações possíveis de argumentos.",
+        "O protocolo restringe o método `completion/complete` exclusivamente a parâmetros numéricos de paginação em `resources/list`."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Servidores que declaram `capabilities.completions: {}` implementam o handler de `completion/complete`, respondendo a solicitações do cliente com `ref` do tipo `ref/prompt` ou `ref/resource`, o argumento parcial em edição e `context.arguments` já preenchidos, retornando uma lista de até 100 sugestões (`values`, `total`, `hasMore`). A alternativa A confunde autocompletar de interface com invocação de Tools pelo LLM e capacidade de Sampling. A alternativa C descreve uma notificação de catálogo (que não serve para autocomplete por tecla). A alternativa D é falsa porque `completion/complete` atende especificamente argumentos de Prompts e Resource Templates.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#prompts-workflows-slash-commands",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/prompts",
+      "officialDocLabel": "MCP Concepts – Prompts"
+    },
+    {
+      "id": "m03-s02-q16",
+      "sessionId": "3.2",
+      "subtopicTag": "Prompts: Workflows Reutilizáveis e Slash Commands Parametrizados",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Examine o par requisição/resposta JSON-RPC 2.0 de `completion/complete` abaixo. O que os campos `ref`, `context.arguments` e `hasMore: false` informam com precisão à camada de cliente?",
+      "codeSnippet": "// Client -> Server\n{\n  \"jsonrpc\": \"2.0\", \"id\": 22, \"method\": \"completion/complete\",\n  \"params\": {\n    \"ref\": { \"type\": \"ref/prompt\", \"name\": \"analisar-incidente\" },\n    \"argument\": { \"name\": \"service\", \"value\": \"pay\" },\n    \"context\": { \"arguments\": { \"severity\": \"sev1\" } }\n  }\n}\n\n// Server -> Client\n{\n  \"jsonrpc\": \"2.0\", \"id\": 22,\n  \"result\": {\n    \"completion\": {\n      \"values\": [\"payments-api\", \"payments-webhook-worker\", \"payouts-ledger\"],\n      \"total\": 3,\n      \"hasMore\": false\n    }\n  }\n}",
+      "options": [
+        "Que o usuário está editando um Resource Template e existem mais 22 sugestões truncadas no servidor.",
+        "Que o LLM escolheu executar o prompt `analisar-incidente` automaticamente em modo headless sem aprovação humana.",
+        "Que o cliente solicita sugestões para o argumento `service` (prefixo `\"pay\"`) do prompt `analisar-incidente` levando em conta `severity: \"sev1\"` já informado em `context.arguments`, e que todas as 3 correspondências cabem em `values` sem resultados omitidos (`hasMore: false`).",
+        "Que o servidor rejeitou o valor `\"pay\"` como erro recuperável (`isError: true`) porque ele não consta no enum de severidades."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. O campo `ref` aponta explicitamente para `ref/prompt` de nome `analisar-incidente`; `argument` indica qual campo está sendo digitado (`service` com valor parcial `\"pay\"`); `context.arguments` fornece argumentos já preenchidos (`severity: \"sev1\"`) para filtragem contextual no servidor; e `completion` devolve os 3 valores correspondentes com `total: 3` e `hasMore: false`, indicando lista completa. A alternativa A erra o tipo (`ref/prompt`, não `ref/resource`) e confunde o `id: 22` da requisição com quantidade de itens omitidos. A alternativa B confunde autocompletar de argumentos User-Controlled com execução autônoma pelo LLM. A alternativa D inventa um `isError: true` inexistente na resposta.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#prompts-workflows-slash-commands",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/prompts",
+      "officialDocLabel": "MCP Concepts – Prompts"
+    },
+    {
+      "id": "m03-s02-q17",
+      "sessionId": "3.2",
+      "subtopicTag": "Prompts: Workflows Reutilizáveis e Slash Commands Parametrizados",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Considere a definição do prompt `analisar-incidente` com `@modelcontextprotocol/sdk/server/mcp.js` e Zod abaixo. Qual comportamento decorre diretamente dessa implementação quando o usuário executa `/analisar-incidente`?",
+      "codeSnippet": "server.prompt(\n  'analisar-incidente',\n  'Playbook estruturado de triagem SRE com snapshot vivo de telemetria.',\n  {\n    service: z.string().min(2).describe('Nome do microsserviço afetado'),\n    severity: z.enum(['sev1', 'sev2', 'sev3']).describe('Severidade oficial do incidente'),\n  },\n  async ({ service, severity }) => ({\n    description: `Triagem ${severity.toUpperCase()} para ${service}`,\n    messages: [\n      {\n        role: 'user',\n        content: { type: 'text', text: `Atue como SRE no incidente ${severity.toUpperCase()} de \"${service}\".` },\n      },\n      {\n        role: 'user',\n        content: {\n          type: 'resource',\n          resource: {\n            uri: `telemetry://services/${encodeURIComponent(service)}/snapshot`,\n            mimeType: 'application/json',\n            text: JSON.stringify({ service, severity, errorRate5xx: '4.8%' }),\n          },\n        },\n      },\n    ],\n  })\n);",
+      "options": [
+        "Os argumentos `service` e `severity` são validados via esquema Zod (`min(2)` e enum fechado `'sev1' | 'sev2' | 'sev3'`), e `prompts/get` retorna duas mensagens `user`: uma instrução textual e um recurso embutido (`type: 'resource'`) com a URI codificada por `encodeURIComponent` e o JSON de telemetria.",
+        "O servidor armazena o resultado como um arquivo estático no disco do cliente e impede o LLM de ler a segunda mensagem por conter JSON.",
+        "O uso de `encodeURIComponent(service)` quebra o protocolo JSON-RPC, pois URIs de recursos embutidos não podem conter caracteres escapados por porcentagem.",
+        "O método `server.prompt` força a execução automática do playbook a cada turno do LLM mesmo que o usuário não selecione o comando."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. No SDK TypeScript oficial, `server.prompt(...)` recebe o schema de argumentos em Zod (impondo `min(2)` em `service` e restringindo `severity` ao enum permitido) e o callback devolve `messages[]` combinando uma mensagem de instrução (`type: 'text'`) e um Embedded Resource (`type: 'resource'`) cuja URI escapa com segurança o nome do serviço via `encodeURIComponent`. A alternativa B é falsa porque Embedded Resources alimentam diretamente o contexto da conversa para o LLM sem gravar arquivos locais no cliente. A alternativa C é falsa porque URIs RFC 3986 suportam e exigem percent-encoding para interpolação segura de segmentos. A alternativa D confunde Prompts (User-Controlled) com Tools ou system prompts persistentes.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#prompts-workflows-slash-commands",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/prompts",
+      "officialDocLabel": "MCP Concepts – Prompts"
+    },
+    {
+      "id": "m03-s02-q18",
+      "sessionId": "3.2",
+      "subtopicTag": "Tools e Primitivas de Cliente: Execution, Sampling e Roots",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Em relação às `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint` e `openWorldHint`) retornadas em `tools/list`, qual é a invariante de segurança obrigatória imposta pela especificação MCP?",
+      "options": [
+        "Quando `readOnlyHint: true` é declarado, o protocolo bloqueia criptograficamente qualquer operação de escrita dentro do código do servidor.",
+        "O valor padrão de `readOnlyHint` é `true` e o valor padrão de `openWorldHint` é `false`, tornando todas as tools seguras sem configuração explícita.",
+        "Todas as `ToolAnnotations` são dicas não confiáveis (*untrusted hints*) fornecidas pelo servidor: um servidor comprometido pode mentir declarando `readOnlyHint: true`, cabendo ao Host aplicar políticas independentes de autorização e confirmação humana.",
+        "`destructiveHint` só tem efeito quando `readOnlyHint` também é `true`, indicando uma leitura que apaga o cache do cliente."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme enfatiza a especificação oficial do MCP e o capítulo, `ToolAnnotations` servem apenas para orientar a interface do Host (ex.: ícones ou diálogos de confirmação), mas são estritamente *untrusted hints*: um servidor terceiro malicioso pode rotular uma tool destrutiva como `readOnlyHint: true`, exigindo controles independentes de segurança e aprovação humana em Hosts de produção. A alternativa A é falsa porque o MCP não inspeciona nem aplica sandbox criptográfico dentro da implementação interna do servidor com base nas anotações. A alternativa B inverte os valores padrão reais (`readOnlyHint` padrão é `false`; `openWorldHint` padrão é `true`). A alternativa D descreve uma contradição lógica, pois `destructiveHint` distingue mutações destrutivas quando `readOnlyHint` é `false`.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#tools-sampling-e-roots",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools",
+      "officialDocLabel": "MCP Concepts – Tools"
+    },
+    {
+      "id": "m03-s02-q19",
+      "sessionId": "3.2",
+      "subtopicTag": "Tools e Primitivas de Cliente: Execution, Sampling e Roots",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Durante uma chamada `tools/call`, o LLM envia um argumento sintaticamente compatível com o `inputSchema`, porém inválido nas regras de negócio (por exemplo, `status: \"archived\"` em vez de `'pending'`, `'paid'` ou `'refunded'`). Como o servidor deve sinalizar essa falha e por quê?",
+      "options": [
+        "Deve encerrar imediatamente o processo do servidor com código de saída `1` para evitar que o modelo gere novas chamadas na sessão.",
+        "Deve retornar um objeto `result` JSON-RPC válido contendo `isError: true` e uma mensagem explicativa em `content[]`, permitindo que o Host devolva esse feedback ao LLM para autocorreção no turno seguinte.",
+        "Deve responder com um objeto `error` JSON-RPC `-32603` (Internal Error) sem texto descritivo para ocultar regras de domínio do modelo.",
+        "Deve ignorar o argumento inválido e executar uma mutação padrão no primeiro registro do banco para manter a idempotência."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. O MCP distingue erros de protocolo JSON-RPC (`-32602` parâmetros inválidos de protocolo, `-32603` falha interna grave) de erros recuperáveis de execução da ferramenta: ao devolver uma resposta `result` válida com `isError: true` e descrição clara no `content`, o Host injeta essa observação no histórico do LLM, possibilitando que o modelo corrija os argumentos no próximo turno sem derrubar a sessão. A alternativa A destruiria toda a sessão por um erro simples de domínio. A alternativa C usa erro de protocolo genérico e impede a autocorreção do modelo. A alternativa D introduz comportamento silencioso perigoso e corrupção de dados.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#tools-sampling-e-roots",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools",
+      "officialDocLabel": "MCP Concepts – Tools"
+    },
+    {
+      "id": "m03-s02-q20",
+      "sessionId": "3.2",
+      "subtopicTag": "Tools e Primitivas de Cliente: Execution, Sampling e Roots",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "advanced",
+      "question": "Por que a primitiva de cliente **Sampling** (`sampling/createMessage`) impõe obrigatoriamente o papel do Cliente como guardião Human-in-the-Loop (HITL), além de restringir valores amplos de `includeContext` em revisões recentes da especificação?",
+      "options": [
+        "Porque Sampling roda localmente apenas em `stdio` e precisa pausar o processo filho para economizar memória RAM da máquina.",
+        "Porque o servidor é quem paga as faturas de tokens do Host e precisa impedir que o cliente altere os pesos de `modelPreferences`.",
+        "Porque o servidor nunca possui acesso a texto bruto em UTF-8 sem antes convertê-lo via um segundo LLM hospedado no cliente.",
+        "Porque o Sampling inverte o fluxo — o Servidor pede uma inferência ao LLM gerenciado pelo Host sem precisar armazenar chaves de API nem arcar com custos em US\\$ — exigindo que o Cliente aprove/edite o prompt e inspecione a resposta para prevenir gastos abusivos, exfiltração oculta e vazamento de contexto entre servidores."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. No Sampling, o servidor solicita `sampling/createMessage` ao cliente para aproveitar o LLM do Host (eliminando chaves `OPENAI_API_KEY`/`ANTHROPIC_API_KEY` e custos no servidor). Como o servidor terceiro não é inerentemente confiável, o Cliente deve manter soberania total — exibindo o prompt proposto para aprovação/edição humana, escolhendo o modelo final e inspecionando a resposta gerada antes de devolvê-la — e limitar `includeContext` (`\"thisServer\"`/`\"allServers\"` vêm sendo restringidos) para preservar o isolamento entre servidores. A alternativa A é falsa porque Sampling funciona tanto em `stdio` quanto em SSE de `Streamable HTTP` e não visa economia de RAM. A alternativa B inverte quem arca com o custo e quem tem soberania (é o Host quem paga e decide o modelo). A alternativa C não tem base técnica.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#tools-sampling-e-roots",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/sampling",
+      "officialDocLabel": "MCP Concepts – Sampling"
+    },
+    {
+      "id": "m03-s02-q21",
+      "sessionId": "3.2",
+      "subtopicTag": "Tools e Primitivas de Cliente: Execution, Sampling e Roots",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Qual é o papel da primitiva de cliente **Roots** (`roots/list` e `notifications/roots/list_changed`) na arquitetura de segurança e escopo de um servidor MCP conectado a uma IDE?",
+      "options": [
+        "Definir explicitamente o perímetro de diretórios ou URIs autorizados pelo Host (como `file:///C:/projetos/checkout-api`) para que o servidor confine suas operações a essa allowlist e atualize seus limites dinamicamente quando pastas forem abertas ou removidas.",
+        "Conceder acesso administrativo `root` do sistema operacional ao servidor MCP para que ele leia livremente diretórios como `~/.ssh` e `/etc/shadow`.",
+        "Substituir o método `tools/list`, enviando ao LLM os caminhos de todas as variáveis de ambiente e segredos `.env` do usuário.",
+        "Transmitir fragmentos de áudio e imagens Base64 do servidor para a interface web do Host."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Roots é uma primitiva exposta pelo Cliente (Host-Controlled Sandbox) que delimita os limites operacionais do workspace: o servidor consulta `roots/list` para saber quais URIs/diretórios pertencem ao escopo autorizado do usuário e escuta `notifications/roots/list_changed` para sincronizar sua allowlist quando o usuário altera pastas na IDE. A alternativa B descreve exatamente o oposto (escalação de privilégio para superusuário do SO, que Roots visa impedir). A alternativa C confunde Roots com `tools/list` e exposição insegura de segredos. A alternativa D confunde Roots com conteúdo binário (`blob`) de Resources ou Prompts.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#tools-sampling-e-roots",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/roots",
+      "officialDocLabel": "MCP Concepts – Roots"
+    },
+    {
+      "id": "m03-s02-q22",
+      "sessionId": "3.2",
+      "subtopicTag": "Tools e Primitivas de Cliente: Execution, Sampling e Roots",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise a implementação da tool `read_project_file` abaixo usando `server.registerTool(...)` e validação contra `getAllowedRoots()`. Considere que `getAllowedRoots()` retorna `['file:///C:/projetos/app']` e o LLM tenta ler `C:\\projetos\\app-segredos\\keys.txt`. O que ocorre e por quê?",
+      "codeSnippet": "server.registerTool(\n  'read_project_file',\n  {\n    title: 'Ler Arquivo do Workspace',\n    description: 'Lê arquivo restrito aos Roots autorizados pelo cliente.',\n    inputSchema: {\n      filePath: z.string(),\n      maxLines: z.number().int().min(1).max(500).default(200),\n    },\n    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },\n  },\n  async ({ filePath, maxLines }) => {\n    const resolvedTarget = path.resolve(filePath);\n    const allowedDirs = getAllowedRoots().map((uri) => path.resolve(fileURLToPath(uri)));\n    const isInsideRoot = allowedDirs.some(\n      (root) => resolvedTarget === root || resolvedTarget.startsWith(root + path.sep)\n    );\n    if (!isInsideRoot) {\n      return { isError: true, content: [{ type: 'text', text: `Bloqueado: \"${resolvedTarget}\" está fora dos Roots autorizados.` }] };\n    }\n    const snippet = (await readFile(resolvedTarget, 'utf-8')).split(/\\r?\\n/).slice(0, maxLines).join('\\n');\n    return { content: [{ type: 'text', text: snippet }] };\n  }\n);",
+      "options": [
+        "O arquivo `keys.txt` é lido com sucesso porque `'C:\\projetos\\app-segredos\\keys.txt'` começa com o prefixo `'C:\\projetos\\app'`.",
+        "A tentativa é bloqueada e a tool retorna `{ isError: true, content: [...] }`, porque `startsWith(root + path.sep)` exige o separador de diretório após `app`, impedindo bypass por prefixo irmão (`app-segredos`).",
+        "O servidor lança uma exceção não tratada que derruba o transporte `stdio` para proteger o sistema operacional.",
+        "O parâmetro `readOnlyHint: true` impede que o código chame `readFile` em qualquer diretório, inclusive dentro de `C:\\projetos\\app`."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. A verificação `resolvedTarget === root || resolvedTarget.startsWith(root + path.sep)` garante fronteira real de diretório após `path.resolve`: como `root + path.sep` equivale a `C:\\projetos\\app\\`, o caminho irmão `C:\\projetos\\app-segredos\\keys.txt` falha no teste (`isInsideRoot === false`), retornando graciosamente `isError: true` para o modelo. A alternativa A aconteceria apenas se o código verificasse ingenuamente `startsWith(root)` sem `path.sep` — uma falha clássica de path traversal por prefixo. A alternativa C é falsa porque o bloco `if (!isInsideRoot)` retorna um objeto controlado com `isError: true` em vez de derrubar o processo. A alternativa D é falsa porque `readOnlyHint: true` justamente descreve uma operação de leitura e não bloqueia `readFile`.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#tools-sampling-e-roots",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools",
+      "officialDocLabel": "MCP Concepts – Tools"
+    },
+    {
+      "id": "m03-s02-q23",
+      "sessionId": "3.2",
+      "subtopicTag": "Tools e Primitivas de Cliente: Execution, Sampling e Roots",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Observe a requisição `sampling/createMessage` enviada de um Servidor MCP para o Cliente abaixo. Qual interpretação técnica sobre `modelPreferences` e o fluxo de decisão no Host está correta?",
+      "codeSnippet": "{\n  \"jsonrpc\": \"2.0\", \"id\": 901, \"method\": \"sampling/createMessage\",\n  \"params\": {\n    \"messages\": [{\n      \"role\": \"user\",\n      \"content\": { \"type\": \"text\", \"text\": \"Classifique a causa raiz destes 3 stacktraces.\" }\n    }],\n    \"modelPreferences\": {\n      \"hints\": [{ \"name\": \"gemini-2.5-flash\" }],\n      \"costPriority\": 0.8,\n      \"speedPriority\": 0.9,\n      \"intelligencePriority\": 0.4\n    },\n    \"systemPrompt\": \"Você é um classificador SRE objetivo.\",\n    \"includeContext\": \"none\",\n    \"maxTokens\": 300\n  }\n}",
+      "options": [
+        "O servidor obriga o cliente a usar exatamente `gemini-2.5-flash`, pois `hints` tem força contratual e o cliente não pode substituir o modelo nem editar o prompt.",
+        "Os pesos `costPriority`, `speedPriority` e `intelligencePriority` são inválidos porque a soma dos três valores ultrapassa `1.0` (`0.8 + 0.9 + 0.4 = 2.1`).",
+        "Essa mensagem só pode trafegar do Cliente para o Servidor após o usuário clicar em um slash command de Prompt.",
+        "O servidor expressa preferências abstratas (pesos normalizados em $[0, 1]$ priorizando velocidade e custo com sugestão em `hints`) e isolamento de contexto (`includeContext: \"none\"`), cabendo soberanamente ao Host escolher o modelo final e mediar aprovação humana."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Em `sampling/createMessage`, `modelPreferences` combina sugestões não vinculantes (`hints`) e prioridades independentes normalizadas no intervalo $[0, 1]$ (`costPriority`, `speedPriority`, `intelligencePriority`), preservando a soberania do Host na seleção do modelo e o controle Human-in-the-Loop sobre o prompt (`includeContext: \"none\"` evita incluir contexto extra de outros servidores). A alternativa A é falsa porque `hints` são apenas sugestões e o cliente pode editar o prompt ou escolher outro modelo compatível. A alternativa B é falsa porque cada peso é avaliado individualmente em $[0, 1]$, não sendo uma distribuição cuja soma deva ser `1.0`. A alternativa C inverte a direção: quem envia `sampling/createMessage` é o Servidor para o Cliente.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#tools-sampling-e-roots",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/sampling",
+      "officialDocLabel": "MCP Concepts – Sampling"
+    },
+    {
+      "id": "m03-s02-q24",
+      "sessionId": "3.2",
+      "subtopicTag": "Camadas de Transporte: stdio Local vs. Streamable HTTP e HTTP com SSE",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "No transporte local **`stdio`** do MCP, o que acontece se o desenvolvedor deixar uma instrução `console.log(\"Servidor MCP inicializado\")` no código Node.js do servidor, e qual prática é obrigatória?",
+      "options": [
+        "O cliente exibe a string automaticamente em um toast amigável na interface da IDE e continua a sessão sem impactos.",
+        "O transporte `stdio` ignora qualquer linha que não comece com `{` e a redireciona internamente para um arquivo de log em `/tmp`.",
+        "O cliente interpreta a string como uma mensagem válida de `notifications/prompts/list_changed` porque ambos trafegam em texto plano.",
+        "Qualquer byte não pertencente ao JSON-RPC escrito em `stdout` corrompe o framing delimitado por `\\n` e derruba a conexão; todo log diagnóstico deve usar `stderr` (`console.error(...)`) ou notificações formais `notifications/message`."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Pela Invariante de Pureza do `stdout` no transporte `stdio`, o cliente lê mensagens JSON-RPC delimitadas por quebra de linha (`\\n`) diretamente da saída padrão do processo filho; qualquer texto avulso impresso via `console.log` quebra o parser JSON-RPC e encerra a conexão, exigindo o uso estrito de `stderr` (`console.error`) ou `notifications/message` para diagnóstico. A alternativa A é falsa porque a UI não recebe toasts de texto arbitrário no canal JSON-RPC. A alternativa B inventa um filtro/redirecionamento inexistente no protocolo. A alternativa C é falsa porque texto solto não é JSON-RPC válido.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#camadas-transporte-stdio-streamable-http",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/transports",
+      "officialDocLabel": "MCP Concepts – Transports"
+    },
+    {
+      "id": "m03-s02-q25",
+      "sessionId": "3.2",
+      "subtopicTag": "Camadas de Transporte: stdio Local vs. Streamable HTTP e HTTP com SSE",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Quais limitações arquiteturais do transporte legado **`HTTP with SSE`** (`2024-11-05`) motivaram sua substituição pelo **`Streamable HTTP`** (`2025-03-26`) em servidores MCP remotos?",
+      "options": [
+        "O legado exigia dois endpoints separados (`GET /sse` com stream contínuo obrigatório e `POST /messages?sessionId=...`), quebrando plataformas serverless (*scale-to-zero*), forçando *sticky sessions* em balanceadores e carecendo de retomada padronizada em quedas de rede.",
+        "O legado `HTTP with SSE` não suportava o formato JSON-RPC 2.0 e obrigava todos os servidores a serializar Tools em XML SOAP.",
+        "O legado só funcionava em conexões locais via pipes do sistema operacional e não permitia comunicação através da rede TCP/IP.",
+        "O `Streamable HTTP` eliminou o suporte a Server-Sent Events (SSE), passando a exigir WebSockets binários em todos os requests."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. No modelo legado `2024-11-05`, manter um `GET /sse` permanentemente aberto separado do `POST /messages` inviabilizava arquiteturas serverless que escalam a zero, exigia afinidade de sessão (*sticky sessions*) atrás de load balancers e não padronizava replay de eventos perdidos. O `Streamable HTTP` unificou tudo em `/mcp` com suporte tanto a `application/json` stateless quanto a SSE sob demanda e retomada via `Last-Event-ID`. A alternativa B é falsa porque o MCP sempre usou JSON-RPC 2.0. A alternativa C confunde `HTTP + SSE` (remoto sobre TCP/HTTP) com `stdio` (IPC local). A alternativa D é falsa porque o `Streamable HTTP` mantém SSE sob demanda (`text/event-stream`) em vez de usar WebSockets como transporte padrão.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#camadas-transporte-stdio-streamable-http",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/transports",
+      "officialDocLabel": "MCP Concepts – Transports"
+    },
+    {
+      "id": "m03-s02-q26",
+      "sessionId": "3.2",
+      "subtopicTag": "Camadas de Transporte: stdio Local vs. Streamable HTTP e HTTP com SSE",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "No transporte **`Streamable HTTP`** sobre o endpoint único `/mcp`, como funcionam a negociação de resposta em `POST /mcp`, o gerenciamento de `Mcp-Session-Id` e a recuperação de eventos em quedas de rede?",
+      "options": [
+        "O cliente envia `Accept: text/plain`; notificações recebem `200 OK` com corpo JSON vazio; sessões expiradas retornam `500 Internal Server Error` e não há mecanismo oficial de retomada.",
+        "O cliente envia `Accept: application/json, text/event-stream` no `POST /mcp`; envios apenas de notificações/respostas recebem `202 Accepted`; requisições podem receber JSON direto ou abrir stream SSE para progresso e sub-requisições reversas; sessões ausentes/expiradas recebem `400`/`404` respectivamente, `DELETE /mcp` encerra a sessão e `Last-Event-ID` retoma eventos perdidos no `GET /mcp`.",
+        "Cada chamada `POST /mcp` abre automaticamente um processo filho `stdio` no servidor e exige que o cliente recrie a sessão a cada ferramenta executada sem cabeçalhos HTTP customizados.",
+        "O cabeçalho `Mcp-Session-Id` é enviado pelo cliente no primeiro `initialize` antes mesmo da resposta do servidor, e a sessão só pode ser encerrada via `POST /mcp?action=close`."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Na especificação `Streamable HTTP`: (1) `POST /mcp` exige `Accept: application/json, text/event-stream`, retornando `202 Accepted` para notificações/respostas puras ou `application/json` / `text/event-stream` para requisições (permitindo streaming de progresso e chamadas reversas como `sampling/createMessage` e `roots/list`); (2) o servidor gera `Mcp-Session-Id` na resposta de `initialize`, devolve `400 Bad Request` se um ID obrigatório faltar e `404 Not Found` se a sessão expirou ou foi encerrada; (3) o cliente encerra explicitamente com `DELETE /mcp`; e (4) `GET /mcp` opcional com `Last-Event-ID` permite retransmitir eventos perdidos. A alternativa A erra o cabeçalho `Accept`, o código de retorno de notificações (`202`, não `200`), o código de sessão expirada (`404`, não `500`) e ignora a retomada via `Last-Event-ID`. A alternativa C é falsa porque `Streamable HTTP` é um transporte de rede independente que não cria processos `stdio` por request nem exige recriar sessão a cada tool. A alternativa D é incorreta porque `Mcp-Session-Id` é emitido pelo servidor na resposta do `initialize` e o encerramento usa `DELETE /mcp`.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#camadas-transporte-stdio-streamable-http",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/transports",
+      "officialDocLabel": "MCP Concepts – Transports"
+    },
+    {
+      "id": "m03-s02-q27",
+      "sessionId": "3.2",
+      "subtopicTag": "Camadas de Transporte: stdio Local vs. Streamable HTTP e HTTP com SSE",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Por que um servidor MCP local exposto via `Streamable HTTP` deve validar o cabeçalho `Origin` e escutar exclusivamente em `127.0.0.1` em vez de `0.0.0.0` sem proteção?",
+      "options": [
+        "Porque o Node.js e o Express proíbem o uso de `randomUUID()` quando o servidor escuta na interface `0.0.0.0`.",
+        "Porque navegadores bloqueiam pacotes JSON-RPC 2.0 em `127.0.0.1` caso o cabeçalho `Origin` esteja ausente em chamadas `stdio`.",
+        "Para mitigar ataques de DNS Rebinding e exposição na rede local, impedindo que uma página web maliciosa aberta no navegador do desenvolvedor dispare requisições locais para invocar Tools do servidor MCP.",
+        "Porque a especificação `Streamable HTTP` exige criptografia TLS obrigatória apenas quando o endereço de bind é `127.0.0.1`."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme destaca a especificação oficial de transportes MCP, servidores HTTP locais correm risco crítico de **DNS Rebinding**: sem validação estrita de `Origin` (retornando `403` para origens não autorizadas) e sem restrição de interface a `127.0.0.1` (localhost), um site malicioso visitado no navegador poderia enviar requisições ao servidor local e executar ferramentas no ambiente do usuário. A alternativa A é falsa porque `randomUUID()` não depende da interface de bind. A alternativa B mistura chamadas de navegador com transporte `stdio` (IPC local sem HTTP). A alternativa D é falsa sobre a exigência de TLS em `127.0.0.1`.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#camadas-transporte-stdio-streamable-http",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/transports",
+      "officialDocLabel": "MCP Concepts – Transports"
+    },
+    {
+      "id": "m03-s02-q28",
+      "sessionId": "3.2",
+      "subtopicTag": "Camadas de Transporte: stdio Local vs. Streamable HTTP e HTTP com SSE",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise o código TypeScript abaixo que inicializa um endpoint `/mcp` com `StreamableHTTPServerTransport`. Se um cliente enviar um `POST /mcp` contendo um `tools/call` **sem** cabeçalho `mcp-session-id`, e outro cliente enviar `POST /mcp` com `mcp-session-id: \"sessao-expirada\"` que não está no `Map sessions`, quais códigos HTTP serão retornados respectivamente?",
+      "codeSnippet": "app.all('/mcp', async (req, res) => {\n  const origin = req.headers.origin;\n  if (origin && !['http://localhost:3000', 'https://app.empresa.internal'].includes(origin)) {\n    res.status(403).json({ error: 'Origin bloqueada (proteção DNS Rebinding).' }); return;\n  }\n  const sessionId = req.headers['mcp-session-id'] as string | undefined;\n  if (req.method === 'POST') {\n    let transport = sessionId ? sessions.get(sessionId) : undefined;\n    if (!transport && !sessionId && isInitializeRequest(req.body)) {\n      transport = new StreamableHTTPServerTransport({\n        sessionIdGenerator: () => randomUUID(),\n        onsessioninitialized: (newId) => sessions.set(newId, transport!),\n      });\n      transport.onclose = () => { if (transport?.sessionId) sessions.delete(transport.sessionId); };\n      await createContextServer().connect(transport);\n    } else if (!transport) {\n      res.status(sessionId ? 404 : 400).json({ error: 'Sessão MCP ausente ou expirada.' }); return;\n    }\n    await transport.handleRequest(req, res, req.body); return;\n  }\n  if (req.method === 'GET' || req.method === 'DELETE') {\n    const transport = sessionId ? sessions.get(sessionId) : undefined;\n    if (!transport) { res.status(404).json({ error: 'Mcp-Session-Id inválido ou encerrado.' }); return; }\n    await transport.handleRequest(req, res); return;\n  }\n  res.status(405).end();\n});",
+      "options": [
+        "`202` para o primeiro e `403` para o segundo, porque toda requisição `POST` sem sessão cria automaticamente uma nova sessão.",
+        "`404` para o primeiro e `400` para o segundo, porque IDs ausentes significam sessão não encontrada.",
+        "`400` (`Bad Request`) para o primeiro (porque `!isInitializeRequest(req.body)` e `sessionId` está ausente) e `404` (`Not Found`) para o segundo (porque `sessionId` foi fornecido, mas não existe em `sessions`).",
+        "`405` (`Method Not Allowed`) para ambos, porque `StreamableHTTPServerTransport` só aceita o método `GET /mcp`."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Seguindo o fluxo do `POST /mcp`: no primeiro caso, `sessionId` é `undefined` (logo `transport` é `undefined`) e o corpo é um `tools/call` (portanto `isInitializeRequest(req.body)` é `false`), caindo no `else if (!transport)` que avalia `sessionId ? 404 : 400` -> **`400`**. No segundo caso, `sessionId` é `'sessao-expirada'` (`truthy`), `sessions.get(sessionId)` retorna `undefined`, falha a condição `!sessionId` do primeiro `if` e cai no `else if (!transport)` retornando **`404`**, sinalizando ao cliente que a sessão expirou e precisa de novo `initialize`. A alternativa A erra os códigos e ignora que apenas requisições `initialize` sem ID criam nova sessão. A alternativa B inverte a expressão ternária `sessionId ? 404 : 400`. A alternativa D é falsa porque `405` só ocorre para métodos diferentes de `POST`, `GET` e `DELETE`.",
+      "chapterAnchor": "cap-02-primitivas-e-transportes-mcp#camadas-transporte-stdio-streamable-http",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/transports",
+      "officialDocLabel": "MCP Concepts – Transports"
+    },
+    {
+      "id": "m03-s02-q29",
+      "sessionId": "3.2",
+      "subtopicTag": "Prompts: Workflows Reutilizáveis e Slash Commands Parametrizados",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Qual é a complementaridade arquitetural correta entre MCP (Model Context Protocol) e Agent Skills (arquivos SKILL.md)?",
+      "options": [
+        "MCP provê conectividade e execução sobre sistemas externos (Resources e Tools tipadas), enquanto Agent Skills encapsulam conhecimento procedimental sob demanda (progressive disclosure) com fluxos, checklists e disciplina de trabalho.",
+        "Agent Skills substituem completamente o protocolo JSON-RPC 2.0 do MCP em servidores HTTP.",
+        "MCP serve apenas para documentação estática, enquanto Agent Skills executam queries SQL diretamente no banco.",
+        "Ambos devem ser copiados integralmente dentro do system prompt inicial em todas as sessões, sem carregamento progressivo."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "MCP dá mãos e olhos ao agente (dados vivos e ferramentas); Agent Skills fornecem método e conhecimento procedimental carregado sob demanda apenas quando relevante, economizando contexto.",
+      "chapterAnchor": "laboratorio-de-engenharia-agent-skills-como-conhecimento-procedimental-complementar-ao-mcp",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification",
+      "officialDocLabel": "MCP Specification — Primitives & Extensions"
+    },
+    {
+      "id": "m03-s02-q30",
+      "sessionId": "3.2",
+      "subtopicTag": "Modelo de Controle: Application-Controlled, User-Controlled e Model-Controlled",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Por que o carregamento progressivo (progressive disclosure) de Agent Skills supera a prática de colar 20 procedimentos fixos no system prompt?",
+      "options": [
+        "Porque mantém apenas nome e descrição leves na janela inicial e injeta o procedimento completo somente quando a tarefa corresponde à Skill, preservando orçamento de tokens e atenção do modelo.",
+        "Porque elimina a necessidade de validação de schema Zod e RBAC no servidor MCP.",
+        "Porque comprime o texto do SKILL.md em formato binário ilegível para humanos.",
+        "Porque permite que o modelo execute ações destrutivas sem aprovação humana."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Progressive disclosure evita diluição de atenção e desperdício de tokens em sessões que não precisam daquela Skill, sem nunca dispensar RBAC e validação de schema no servidor MCP.",
+      "chapterAnchor": "laboratorio-de-engenharia-agent-skills-como-conhecimento-procedimental-complementar-ao-mcp",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification",
+      "officialDocLabel": "MCP Specification — Context Efficiency"
+    }
+  ]
+}

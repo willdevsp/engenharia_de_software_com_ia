@@ -1,0 +1,490 @@
+{
+  "sessionId": "3.3",
+  "moduleId": 3,
+  "title": "Prova da Sessão 3.3 — MCPs vs. Tools Tradicionais (Function Calling Proprietário)",
+  "questions": [
+    {
+      "id": "m03-s03-q01",
+      "sessionId": "3.3",
+      "subtopicTag": "Anatomia das Tools Tradicionais e Acoplamento ao Provedor",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Na anatomia clássica de uma ferramenta (tool) acoplada diretamente ao SDK de um provedor de LLM, quais são as duas partes que coexistem no mesmo repositório, processo e ciclo de deploy do monólito do agente?",
+      "options": [
+        "Um servidor HTTP/SSE autônomo em Go e um proxy JSON-RPC 2.0 executando em container separado.",
+        "Um índice vetorial de Tool RAG em memória e um servidor de autenticação OAuth 2.1 com Dynamic Client Registration.",
+        "A Interface Declarativa (nome, descrição semântica e contrato JSON Schema enviados no payload ao LLM) e a Implementação Imperativa (o handler local que executa a consulta ao banco ou API via switch em memória).",
+        "O protocolo stdio de transporte binário e o catálogo dinâmico obtido em runtime via método tools/list."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme a Seção 1.1 do capítulo, toda tool tradicional agêntica combina duas metades inseparáveis em tempo de execução no mesmo repositório e processo: a Interface Declarativa (contrato JSON Schema enviado no array estático tools[]) e a Implementação Imperativa (handler TypeScript/Python acionado por um switch local em memória). A alternativa A é incorreta porque descreve componentes de uma arquitetura distribuída em rede, não do monólito acoplado. A alternativa B mistura técnicas de mitigação de Token Bloat e segurança de rede que não compõem a anatomia básica de uma tool local. A alternativa D refere-se a mecanismos do Model Context Protocol (MCP), ausentes no Function Calling tradicional estático.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#anatomia-tools-tradicionais-acoplamento",
+      "officialDocUrl": "https://platform.openai.com/docs/guides/structured-outputs",
+      "officialDocLabel": "OpenAI – Structured Outputs & Function Calling Schemas"
+    },
+    {
+      "id": "m03-s03-q02",
+      "sessionId": "3.3",
+      "subtopicTag": "Anatomia das Tools Tradicionais e Acoplamento ao Provedor",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Mesmo quando uma equipe encapsula os SDKs de OpenAI, Anthropic e Google Gemini atrás de um padrão Adapter (`AiGateway`), quais três passivos arquiteturais permanecem acumulados nas ferramentas tradicionais acopladas?",
+      "options": [
+        "Acoplamento de dialeto (regras específicas como strict: true, signature de Extended Thinking e Type.OBJECT), acoplamento de runtime/segredos (drivers de banco e chaves críticas no processo do chat) e o imposto de reimplementação N x M entre múltiplos agentes e IDEs.",
+        "Incapacidade técnica de validar JSON Schema em TypeScript, proibição de streaming SSE na mesma API e latência obrigatória acima de 40 ms por chamada em memória.",
+        "Dependência exclusiva de transporte stdio entre funções internas, perda automática de conexões TCP a cada turno e impossibilidade de usar bancos relacionais como PostgreSQL.",
+        "Exposição obrigatória do código-fonte do servidor ao usuário final e invalidação automática do contrato SemVer a cada requisição HTTP."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. A Seção 1.3 explica que um Adapter `AiGateway` traduz apenas o formato da chamada ao LLM, mas ferramentas locais ainda acumulam três passivos: (1) acoplamento de dialeto nos tradutores internos, (2) acoplamento de runtime e segredos (porque `pg`, `prisma`, `DATABASE_URL` e chaves de ERP continuam importados no processo da API do agente) e (3) o imposto de reimplementação $N \\times M$ ao tentar reutilizar a lógica entre um app web, um bot no Slack e o Cursor. A alternativa B é falsa porque JSON Schema valida normalmente em memória, SSE coexiste e chamadas em memória levam frações de milissegundo. A alternativa C atribui erroneamente características de IPC ao código acoplado em memória. A alternativa D descreve efeitos inexistentes sobre código-fonte e SemVer.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#anatomia-tools-tradicionais-acoplamento",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Architecture – Design Principles"
+    },
+    {
+      "id": "m03-s03-q03",
+      "sessionId": "3.3",
+      "subtopicTag": "Anatomia das Tools Tradicionais e Acoplamento ao Provedor",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "intermediate",
+      "question": "Sobre a fronteira entre o que o Function Calling proprietário resolve e a divergência no caminho de retorno (tool output) entre provedores, qual afirmação reflete com precisão a engenharia apresentada no capítulo?",
+      "options": [
+        "Function Calling proprietário resolve o compartilhamento padronizado de capacidades entre IDEs e múltiplos agentes, divergindo apenas na nomenclatura do campo description.",
+        "Todos os provedores utilizam exatamente o mesmo role ('tool') e devolvem argumentos já parseados como objeto JavaScript pronto para execução.",
+        "Apenas a OpenAI exige correlação entre solicitação e resposta via identificador único; Anthropic e Gemini correlacionam chamadas exclusivamente pela ordem posicional no array.",
+        "Function Calling resolve como o LLM aciona código no próprio processo, mas não resolve compartilhamento seguro e portável entre múltiplos consumidores — além de divergir no retorno entre tool_call_id com role: 'tool' (OpenAI Chat), call_id com function_call_output (Responses API), tool_use_id em role: 'user' (Anthropic) e functionResponse em parts (Gemini)."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Conforme a regra central e a tabela comparativa da Seção 1.2, o Function Calling nativo define o mecanismo de disparo pelo LLM no próprio processo, mas não resolve portabilidade nem isolamento entre apps e IDEs; no caminho de retorno, OpenAI Chat usa `role: 'tool'` com `tool_call_id` (`call_...`), OpenAI Responses API usa `function_call_output` com `call_id`, Anthropic Messages API exige retorno em `role: 'user'` com bloco `tool_result` referenciando `tool_use_id` (`toolu_...`) e Gemini usa `functionResponse` dentro de `parts` correlacionado por `name` (e `id` opcional). A alternativa A inverte a regra central do capítulo. A alternativa B é falsa porque na OpenAI os argumentos chegam como string JSON exigindo `JSON.parse`, e o role de retorno muda na Anthropic e no Gemini. A alternativa C é falsa porque a Anthropic exige `tool_use_id` explícito em cada `tool_result`.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#anatomia-tools-tradicionais-acoplamento",
+      "officialDocUrl": "https://docs.anthropic.com/en/api/messages",
+      "officialDocLabel": "Anthropic Messages API Reference"
+    },
+    {
+      "id": "m03-s03-q04",
+      "sessionId": "3.3",
+      "subtopicTag": "Anatomia das Tools Tradicionais e Acoplamento ao Provedor",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "foundation",
+      "question": "Analise as declarações da ferramenta `buscar_pedido` abaixo, escritas para migrar um contrato entre os SDKs oficiais de OpenAI Chat Completions, Anthropic e Google Gemini (`@google/genai`). Qual diagnóstico técnico sobre os três objetos TypeScript é verdadeiro?",
+      "codeSnippet": "import { Type } from '@google/genai';\n\nconst openAiChatTool = {\n  type: 'function' as const,\n  function: {\n    name: 'buscar_pedido',\n    description: 'Consulta status e valor de um pedido.',\n    strict: true,\n    parameters: {\n      type: 'object',\n      properties: { pedidoId: { type: 'string' }, cupomOpcional: { type: 'string' } },\n      required: ['pedidoId'],\n      additionalProperties: false\n    }\n  }\n};\n\nconst anthropicTool = {\n  name: 'buscar_pedido',\n  description: 'Consulta status e valor de um pedido.',\n  input_schema: {\n    type: 'object' as const,\n    properties: { pedidoId: { type: 'string' } },\n    required: ['pedidoId'],\n    additionalProperties: false\n  }\n};\n\nconst geminiTool = {\n  functionDeclarations: [{\n    name: 'buscar_pedido',\n    description: 'Consulta status e valor de um pedido.',\n    parameters: {\n      type: Type.OBJECT,\n      properties: { pedidoId: { type: Type.STRING } },\n      required: ['pedidoId']\n    }\n  }]\n};",
+      "options": [
+        "O erro de contrato está apenas no `geminiTool`, porque o SDK `@google/genai` proíbe `functionDeclarations` e exige a chave `input_schema` idêntica à da Anthropic.",
+        "Em `openAiChatTool`, a combinação `strict: true` com `cupomOpcional` fora do array `required` viola a restrição do modo estrito da OpenAI (que veta propriedades opcionais ausentes de `required`), enquanto `anthropicTool` corretamente usa `input_schema` na raiz e `geminiTool` corretamente encapsula o contrato em `functionDeclarations` usando o enum `Type`.",
+        "Os três objetos são inválidos porque tanto OpenAI Chat Completions quanto Anthropic exigem que `parameters` esteja na raiz do objeto sem nenhum wrapper `function`.",
+        "O objeto `anthropicTool` falhará em runtime porque a Messages API da Anthropic rejeita `additionalProperties: false` dentro de `input_schema`."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Como detalhado na Seção 1.2 (código e tabela comparativa), no OpenAI Chat Completions com `strict: true`, todas as propriedades declaradas em `properties` precisam constar em `required` (o modo estrito veta campos opcionais omitidos de `required`, usando em vez disso tipo anulável como `['string', 'null']`). Já `anthropicTool` segue exatamente o dialeto `@anthropic-ai/sdk` (`input_schema` na raiz) e `geminiTool` segue `@google/genai` (`functionDeclarations` + `Type.OBJECT`/`Type.STRING`). A alternativa A é falsa porque `functionDeclarations` e `Type` são justamente a sintaxe oficial do `@google/genai`. A alternativa C confunde OpenAI Chat Completions (que aninha em `function.parameters`) com a OpenAI Responses API (que coloca `parameters` na raiz). A alternativa D é falsa porque `additionalProperties: false` é suportado e recomendado no `input_schema` da Anthropic.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#anatomia-tools-tradicionais-acoplamento",
+      "officialDocUrl": "https://platform.openai.com/docs/guides/structured-outputs",
+      "officialDocLabel": "OpenAI – Structured Outputs & Function Calling Schemas"
+    },
+    {
+      "id": "m03-s03-q05",
+      "sessionId": "3.3",
+      "subtopicTag": "Anatomia das Tools Tradicionais e Acoplamento ao Provedor",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Um engenheiro escreveu o trecho abaixo para processar chamadas de ferramentas retornadas pela API da Anthropic (`@anthropic-ai/sdk`) com Extended Thinking habilitado e devolvê-las na próxima iteração. Quais bugs de dialeto estão presentes nesse código e como corrigi-los?",
+      "codeSnippet": "const assistantBlocks = anthropicResponse.content;\n// Bug 1: filtra apenas tool_use e descarta blocos thinking/signature anteriores\nconst toolCalls = assistantBlocks.filter((b) => b.type === 'tool_use');\nmessages.push({ role: 'assistant', content: toolCalls });\n\nfor (const call of toolCalls) {\n  // Bug 2: trata call.input como string JSON bruta igual à OpenAI\n  const args = JSON.parse(call.input as unknown as string);\n  const result = await executarLocal(call.name, args);\n  // Bug 3: devolve com role: 'tool' e chave tool_call_id\n  messages.push({\n    role: 'tool',\n    tool_call_id: call.id,\n    content: JSON.stringify(result)\n  });\n}",
+      "options": [
+        "O código falha apenas porque `anthropicResponse.content` devolve strings JSON em vez de array de blocos; basta aplicar `JSON.parse(anthropicResponse.content)` no topo.",
+        "O único ajuste necessário é substituir `call.name` por `call.function.name` e enviar `function_call_output` no histórico, mantendo `role: 'tool'`.",
+        "Há três erros de dialeto: (1) descartar blocos de Extended Thinking e sua `signature` no turno do assistente quebra a continuidade criptográfica exigida pela Anthropic; (2) na Anthropic, `call.input` já chega como objeto parseado (não string JSON como na OpenAI); e (3) o retorno deve ser enviado em `role: 'user'` contendo um bloco `{ type: 'tool_result', tool_use_id: call.id, content: ... }` em vez de `role: 'tool'` com `tool_call_id`.",
+        "A implementação está correta para Anthropic e OpenAI simultaneamente, pois a Messages API converte automaticamente `role: 'tool'` e `tool_call_id` em `tool_result` no servidor."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme a tabela comparativa da Seção 1.2: na Anthropic Messages API, os argumentos em blocos `tool_use` já vêm parseados em `input` (aplicar `JSON.parse` sobre objeto resulta em erro ou `[object Object]`); a correlação de retorno usa `tool_use_id` dentro de um bloco `tool_result` enviado sob `role: 'user'` (não `role: 'tool'` com `tool_call_id`, que pertence ao OpenAI Chat Completions); e quando há Extended Thinking, os blocos com `signature` do turno do assistente devem ser preservados integralmente no histórico. A alternativa A é falsa porque `content` na Anthropic é sempre um array tipado de blocos. A alternativa B mistura campos da OpenAI Chat Completions (`function.name`) e da OpenAI Responses API (`function_call_output`). A alternativa D é falsa porque a API da Anthropic rejeita `role: 'tool'`.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#anatomia-tools-tradicionais-acoplamento",
+      "officialDocUrl": "https://docs.anthropic.com/en/api/messages",
+      "officialDocLabel": "Anthropic Messages API Reference"
+    },
+    {
+      "id": "m03-s03-q06",
+      "sessionId": "3.3",
+      "subtopicTag": "Desacoplamento em Nível de Processo e Rede com MCP",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Na arquitetura desacoplada do Model Context Protocol (MCP), qual é a divisão exata de responsabilidades entre o conjunto Host/Client e um MCP Server?",
+      "options": [
+        "O MCP Server decide qual modelo de LLM usar e mantém o histórico completo da conversa, enquanto o Host executa queries SQL diretamente.",
+        "O Host/Client gerencia histórico, prompts, adaptação de schemas para o LLM alvo, aprovações Human-in-the-Loop e conexões 1:1 via JSON-RPC 2.0; o MCP Server é um processo ou serviço isolado focado em um único domínio (ex.: PostgreSQL, Git, ERP), expondo Tools, Resources e Prompts sem saber qual LLM ou UI o consome.",
+        "O Host e o MCP Server compartilham o mesmo heap de memória e o mesmo event loop Node.js, diferenciando-se apenas por pastas distintas no mesmo projeto.",
+        "O MCP Server traduz prompts do usuário em requisições HTTP proprietárias de OpenAI e Anthropic antes de devolvê-los ao Client."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Como descrito na Seção 2.1 segundo os princípios de *MCP Architecture*, o Host/Client atua como orquestrador (histórico, prompts, adaptação de schemas para OpenAI/Anthropic/Gemini, aprovações HITL e sessões JSON-RPC 2.0), enquanto cada MCP Server é uma unidade isolada de domínio único que expõe `Tools`, `Resources` e `Prompts` de forma agnóstica ao LLM ou interface consumidora. A alternativa A inverte completamente os papéis. A alternativa C descreve o modelo acoplado tradicional (mesmo heap e event loop), não o isolamento por processo (`stdio`) ou rede (`Streamable HTTP`) do MCP. A alternativa D é incorreta porque o MCP Server nunca traduz dialetos de LLM; essa adaptação pertence ao Host/Client.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#desacoplamento-processo-rede-mcp",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Architecture – Design Principles"
+    },
+    {
+      "id": "m03-s03-q07",
+      "sessionId": "3.3",
+      "subtopicTag": "Desacoplamento em Nível de Processo e Rede com MCP",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Uma plataforma de atendimento precisa executar extração visual com Playwright/Chromium e bibliotecas C++ de OCR. Por que o capítulo recomenda isolar essas capacidades em um MCP Server em vez de rodá-las como Function Calling local dentro da API principal do agente?",
+      "options": [
+        "Porque o Node.js impede sintaticamente o uso de módulos nativos C++ ou headless browsers em servidores que usam o SDK da OpenAI.",
+        "Porque o transporte HTTP do MCP elimina a latência de rede para abaixo de 0,01 ms, tornando o Chromium mais rápido do que em memória local.",
+        "Porque o LLM não consegue gerar argumentos JSON válidos para ferramentas de navegador sem a presença do cabeçalho JSON-RPC 2.0 no system prompt.",
+        "Para conter o raio de explosão (Blast Radius Isolation): se o Chromium ou o binding C++ sofrer memory leak, OOM ou crash nativo (SIGSEGV), apenas o processo filho (stdio) ou pod HTTP cai, permitindo ao Client detectar EOF ou HTTP 503 e devolver erro controlado ao LLM sem derrubar a API principal nem cortar streams SSE ativos."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. A Seção 2.2 destaca a contenção de raio de explosão (*Blast Radius Isolation*): bibliotecas C++ e navegadores headless são propensos a vazamentos de memória e falhas de segmentação (`SIGSEGV`). Em um monólito, um crash desse tipo derruba todo o processo da API do agente e interrompe todos os streams SSE ativos de outros usuários; em um servidor MCP isolado, o processo do Host sobrevive, o Client detecta `EOF` (em `stdio`) ou `503` (em HTTP) e reporta falha controlada ao fluxo agêntico. A alternativa A é falsa porque Node.js permite bindings nativos, apenas sofre o risco operacional. A alternativa B é falsa porque a latência de chamada local é $\\approx 0{,}01\\text{–}0{,}1\\text{ ms}$, enquanto IPC/HTTP adiciona $\\approx 1\\text{–}40\\text{ ms}$. A alternativa C é falsa porque o LLM nunca vê o envelope JSON-RPC 2.0 diretamente.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#desacoplamento-processo-rede-mcp",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Architecture – Design Principles"
+    },
+    {
+      "id": "m03-s03-q08",
+      "sessionId": "3.3",
+      "subtopicTag": "Desacoplamento em Nível de Processo e Rede com MCP",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "De acordo com o princípio de *Host Isolation* e Privilégio Mínimo (*Least Privilege*) na arquitetura MCP, qual vantagem de segurança estrutural distingue um Host conectado a `github-mcp` e `postgres-mcp` de um agente monolítico com tools locais?",
+      "options": [
+        "As credenciais ficam segregadas por servidor de domínio: `github-mcp` nunca enxerga a string de conexão do `postgres-mcp`, servidores não inspecionam a memória uns dos outros nem o histórico completo do Host, e o processo principal da API de chat não precisa armazenar segredos diretos de infraestrutura.",
+        "Todos os MCP Servers recebem automaticamente um token mestre unificado do Host com permissão administrativa para todos os bancos de dados e repositórios conectados.",
+        "Como trafega em UTF-8 sobre JSON-RPC 2.0, o MCP dispensa completamente autenticação OAuth, RBAC ou controle de permissões nos servidores corporativos.",
+        "O protocolo impede qualquer servidor MCP de se comunicar com bancos de dados externos, restringindo-o exclusivamente a arquivos locais somente leitura."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Como explica a Seção 2.2 (*Host Isolation*), a especificação do MCP estabelece que cada servidor atua isolado em seu processo/serviço e recebe apenas os segredos estritamente necessários ao seu domínio (*Least Privilege*). Assim, uma vulnerabilidade ou comprometimento no `github-mcp` não expõe credenciais do `postgres-mcp`, nem permite ler o histórico de outros usuários na memória do Host — ao contrário do monólito, onde todas as variáveis de ambiente e drivers convivem no mesmo processo. A alternativa B descreve exatamente o anti-padrão que o isolamento de Host combate. A alternativa C é falsa porque servidores MCP HTTP corporativos exigem governança rigorosa de acesso. A alternativa D contradiz o próprio uso central de MCP para integrar bancos, CRMs e ERPs.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#desacoplamento-processo-rede-mcp",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification/latest/basic/security_best_practices",
+      "officialDocLabel": "MCP Specification – Security Best Practices"
+    },
+    {
+      "id": "m03-s03-q09",
+      "sessionId": "3.3",
+      "subtopicTag": "Desacoplamento em Nível de Processo e Rede com MCP",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Sobre a heterogeneidade tecnológica (stacks poliglotas) e o custo de latência por chamada ao migrar de Function Calling tradicional para MCP, o que o quadro comparativo do capítulo demonstra?",
+      "options": [
+        "O MCP obriga o Host e todos os servidores conectados a serem escritos na mesma linguagem (TypeScript ou Python) para evitar erro de serialização.",
+        "Tools tradicionais em memória têm latência típica de 10 a 40 ms, enquanto chamadas MCP via stdio operam abaixo de 0,01 ms por usarem memória compartilhada direta.",
+        "Por usar JSON-RPC 2.0 sobre UTF-8 como fio condutor, um Host em TypeScript pode compor simultaneamente servidores em Python, Go e Java/.NET, trocando chamadas locais sub-milissegundo ($\\approx 0{,}01\\text{–}0{,}1\\text{ ms}$) por IPC local ($\\approx 1\\text{–}5\\text{ ms}$) ou HTTP ($\\approx 10\\text{–}40\\text{ ms}$).",
+        "A componibilidade horizontal do MCP exige compilar todos os servidores em WebAssembly dentro do navegador do cliente antes da primeira chamada."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme as Seções 2.2 e 2.3, o uso de JSON-RPC 2.0 sobre UTF-8 permite stacks poliglotas reais (Host TS orquestrando servidores Python de ML/`pandas`, Go de infra e Java/.NET legado) e componibilidade horizontal sem código de integração cruzada; o preço físico dessa fronteira é trocar invocações em memória ($\\approx 0{,}01\\text{–}0{,}1\\text{ ms}$) por IPC via `stdio` ($\\approx 1\\text{–}5\\text{ ms}$) ou rede via Streamable HTTP ($\\approx 10\\text{–}40\\text{ ms}$). A alternativa A é falsa porque justamente a poliglotia é uma das garantias do MCP. A alternativa B inverte as ordens de magnitude das latências da tabela. A alternativa D inventa um requisito de WebAssembly inexistente no protocolo.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#desacoplamento-processo-rede-mcp",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/transports",
+      "officialDocLabel": "MCP Concepts – Transports"
+    },
+    {
+      "id": "m03-s03-q10",
+      "sessionId": "3.3",
+      "subtopicTag": "Desacoplamento em Nível de Processo e Rede com MCP",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Considere o wrapper resiliente abaixo em um orquestrador TypeScript que consome um servidor MCP em Python responsável por OCR pesado via transporte `stdio`. Qual comportamento garante isolamento de falhas caso o processo Python sofra um `SIGSEGV` durante o processamento de um PDF corrompido?",
+      "codeSnippet": "async function invokeIsolatedOcr(\n  ocrClient: Client,\n  pdfPath: string\n): Promise<{ ok: boolean; payload: string }> {\n  try {\n    const rpc = await ocrClient.callTool({ name: 'extract_ocr', arguments: { pdfPath } });\n    if (rpc.isError) {\n      return { ok: false, payload: JSON.stringify(rpc.content) };\n    }\n    return { ok: true, payload: JSON.stringify(rpc.content) };\n  } catch (err) {\n    // Canal stdio encerrado por EOF / queda do processo filho ou timeout\n    const message = err instanceof Error ? err.message : String(err);\n    return {\n      ok: false,\n      payload: JSON.stringify({ error: 'OCR_WORKER_CRASHED', detail: message })\n    };\n  }\n}",
+      "options": [
+        "O `SIGSEGV` do processo Python propaga-se inevitavelmente para o heap V8 do Node.js, encerrando o processo do Host e derrubando todos os streams SSE.",
+        "O bloco `catch` só é útil se o servidor OCR estiver rodando na mesma thread do Host, pois em `stdio` o `callTool` nunca lança exceção quando o processo filho morre.",
+        "Ao retornar `ok: false` no `catch`, o Client MCP reinicia automaticamente todos os outros servidores conectados (como GitHub e Postgres) antes de responder ao LLM.",
+        "Como o OCR executa em processo separado de sistema operacional via `stdio`, o crash nativo encerra apenas o processo filho (`EOF` no pipe); `invokeIsolatedOcr` captura a falha no `catch` e devolve um JSON controlado ao LLM, preservando a API do Host e os streams SSE ativos."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Como demonstrado na Seção 2.2, o transporte `stdio` estabelece uma fronteira real de processo de sistema operacional entre Host (Node.js/TypeScript) e Executor (Python/C++). Um `SIGSEGV` ou OOM derruba apenas o processo filho, fechando o pipe (`EOF`), o que faz a Promise de `ocrClient.callTool` rejeitar no Client; o bloco `catch` transforma essa quebra de transporte em um retorno controlado para o turno do LLM sem afetar a disponibilidade da API do Host nem outros streams SSE. A alternativa A confunde o comportamento de bindings C++ em processo (monólito) com processos separados. A alternativa B é falsa porque o fechamento abrupto do canal `stdio` rejeita requisições pendentes no Client. A alternativa C é falsa porque os servidores MCP são independentes entre si.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#desacoplamento-processo-rede-mcp",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/transports",
+      "officialDocLabel": "MCP Concepts – Transports"
+    },
+    {
+      "id": "m03-s03-q11",
+      "sessionId": "3.3",
+      "subtopicTag": "Descoberta Dinâmica (tools/list) vs. Injeção Estática de Schemas",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Segundo a especificação *MCP Concepts – Tools*, como o protocolo estrutura a descoberta de ferramentas e o tratamento de erros de regra de negócio durante a execução?",
+      "options": [
+        "Após o handshake `initialize`, o Client chama `tools/list` (com paginação opcional por `cursor`/`nextCursor`) para obter `name`, `description`, `inputSchema` e `annotations` opcionais; na execução via `tools/call`, erros de negócio retornam dentro do resultado com `isError: true` e descrição em `content[]` para autocorreção do LLM sem derrubar o canal JSON-RPC.",
+        "O servidor envia o código-fonte TypeScript de cada função no handshake `initialize`, e qualquer falha de regra de negócio deve encerrar imediatamente a conexão TCP com código JSON-RPC fatal.",
+        "O método `tools/list` só retorna o nome da ferramenta sem parâmetros; o `inputSchema` só é descoberto depois que o LLM tenta chamar `tools/call` pela primeira vez.",
+        "As `annotations` (`readOnlyHint`, `destructiveHint`) substituem completamente a necessidade de `inputSchema`, tornando desnecessário enviar propriedades JSON Schema ao LLM."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Conforme a Seção 3.1, o ciclo divide-se em descoberta via `tools/list` (após `initialize`, com suporte a paginação por `cursor`/`nextCursor`, devolvendo `name`, `description`, `inputSchema` e `annotations` opcionais como `readOnlyHint`, `destructiveHint`, `idempotentHint` e `openWorldHint`) e invocação via `tools/call`, na qual erros de regra de negócio (como fatura inexistente ou parâmetro inválido de domínio) retornam com `isError: true` em `result` para o modelo corrigir no turno seguinte sem derrubar o transporte JSON-RPC. A alternativa B é falsa porque o servidor nunca envia código-fonte e erros de ferramenta não derrubam o canal. A alternativa C é falsa porque `tools/list` já traz o `inputSchema` completo. A alternativa D é falsa porque `annotations` são metadados comportamentais para UI/governança, não substitutos de `inputSchema`.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#descoberta-dinamica-vs-injecao-estatica",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools",
+      "officialDocLabel": "MCP Concepts – Tools & Dynamic Discovery"
+    },
+    {
+      "id": "m03-s03-q12",
+      "sessionId": "3.3",
+      "subtopicTag": "Descoberta Dinâmica (tools/list) vs. Injeção Estática de Schemas",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Qual é o papel da mensagem `{ \"jsonrpc\": \"2.0\", \"method\": \"notifications/tools/list_changed\" }` na operação em produção, e qual cuidado arquitetural é obrigatório para não degradar o custo e a latência do LLM ao utilizá-la?",
+      "options": [
+        "Ela exige reiniciar o servidor web do Host a cada alteração de catálogo e só pode ser emitida com um campo `id` numérico sequencial.",
+        "Ela serve para transmitir o resultado binário de chamadas `tools/call` em streaming, reduzindo o número de tokens do array `tools[]` automaticamente.",
+        "Emitida sem `id` por servidores que declaram `capabilities: { tools: { listChanged: true } }`, ela permite que o Client reconsulte `tools/list` em runtime após mudanças de permissão (OAuth) ou feature flags sem redeploy do Host; porém, deve ser acionada apenas nessas transições reais porque mutar `tools[]` no meio da conversa invalida o prefixo de KV-Cache (Prompt Caching).",
+        "Ela instrui diretamente o provedor de LLM (OpenAI ou Anthropic) a ignorar todo o histórico de mensagens anterior e manter apenas a última resposta do usuário."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme a Seção 3.1 e o alerta de KV-Cache na Seção 3.2, `notifications/tools/list_changed` é uma notificação JSON-RPC 2.0 (sem campo `id`) enviada pelo servidor quando `capabilities.tools.listChanged` está habilitado, permitindo hot-reload de catálogo em eventos como autenticação OAuth ou mudança de *feature flag*. Contudo, como o array `tools[]` compõe o prefixo inicial enviado ao LLM, alterá-lo no meio de uma conversa quebra o prefixo do *Prompt Caching* (KV-Cache), devendo ocorrer somente em mudanças legítimas de contexto/permissão, nunca a cada turno. A alternativa A erra ao dizer que exige reinício e campo `id`. A alternativa B confunde notificação de catálogo com resposta de execução de ferramenta. A alternativa D é falsa porque o servidor MCP não controla diretamente o histórico do LLM.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#descoberta-dinamica-vs-injecao-estatica",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools",
+      "officialDocLabel": "MCP Concepts – Tools & Dynamic Discovery"
+    },
+    {
+      "id": "m03-s03-q13",
+      "sessionId": "3.3",
+      "subtopicTag": "Descoberta Dinâmica (tools/list) vs. Injeção Estática de Schemas",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Observe a classe `McpDynamicOrchestrator` abaixo (Padrão B do capítulo). Suponha que o squad financeiro publique uma nova ferramenta `estornar_cobranca` no servidor MCP já conectado e emita `notifications/tools/list_changed`. O que precisa ser alterado no código de `McpDynamicOrchestrator` para que o agente passe a descobrir e executar `estornar_cobranca`?",
+      "codeSnippet": "export class McpDynamicOrchestrator {\n  private cachedTools: OpenAI.Chat.Completions.ChatCompletionTool[] = [];\n\n  constructor(private readonly mcpClient: Client) {\n    this.mcpClient.setNotificationHandler(ToolListChangedNotificationSchema, async () => {\n      await this.refreshCatalog();\n    });\n  }\n\n  async refreshCatalog(): Promise<void> {\n    const { tools } = await this.mcpClient.listTools();\n    this.cachedTools = [...tools]\n      .sort((a, b) => a.name.localeCompare(b.name))\n      .map((t) => ({\n        type: 'function' as const,\n        function: {\n          name: t.name,\n          description: t.description ?? '',\n          parameters: t.inputSchema as Record<string, unknown>\n        }\n      }));\n  }\n\n  async run(userPrompt: string): Promise<string> {\n    if (this.cachedTools.length === 0) await this.refreshCatalog();\n    const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [{ role: 'user', content: userPrompt }];\n    for (let turn = 0; turn < 5; turn++) {\n      const res = await openai.chat.completions.create({ model: 'gpt-4o-mini', messages, tools: this.cachedTools });\n      const msg = res.choices[0].message;\n      messages.push(msg);\n      if (!msg.tool_calls?.length) return msg.content ?? '';\n      for (const call of msg.tool_calls) {\n        if (call.type !== 'function') continue;\n        const args = JSON.parse(call.function.arguments) as Record<string, unknown>;\n        const rpc = await this.mcpClient.callTool({ name: call.function.name, arguments: args });\n        messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(rpc.content) });\n      }\n    }\n    throw new Error('Limite de iterações excedido');\n  }\n}",
+      "options": [
+        "É obrigatório adicionar um novo `case 'estornar_cobranca':` dentro do loop de despacho em `run()` e importar o driver `pg` no orquestrador.",
+        "Nenhuma alteração ou redeploy é necessário no orquestrador: o handler de `ToolListChangedNotificationSchema` invoca `refreshCatalog()`, atualiza `this.cachedTools` via `listTools()`, e o loop em `run()` despacha genérica e dinamicamente qualquer ferramenta via `this.mcpClient.callTool`.",
+        "É necessário reiniciar a instância do `OpenAI` Client e limpar `messages` manualmente dentro de `refreshCatalog()` para que `cachedTools` seja aceito pela API.",
+        "É preciso editar manualmente um array `STATIC_TOOLS` antes de chamar `refreshCatalog()`, pois `listTools()` retorna apenas descrições textuais sem `inputSchema`."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. A grande vantagem do Padrão B (`McpDynamicOrchestrator`) sobre o Padrão A (monólito com `STATIC_TOOLS` + `switch`) é que o orquestrador não contém `switch` nem drivers locais (`pg`). Ao receber `ToolListChangedNotificationSchema`, `refreshCatalog()` reconsulta `mcpClient.listTools()` e remapeia o catálogo; quando o LLM escolhe `estornar_cobranca`, o despacho genérico chama `this.mcpClient.callTool({ name: call.function.name, arguments: args })` sem tocar no código do Host. A alternativa A descreve o acoplamento do Padrão A, ausente aqui. A alternativa C é falsa porque o SDK da OpenAI é stateless por requisição. A alternativa D é falsa porque `listTools()` já traz o `inputSchema` completo.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#descoberta-dinamica-vs-injecao-estatica",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools",
+      "officialDocLabel": "MCP Concepts – Tools & Dynamic Discovery"
+    },
+    {
+      "id": "m03-s03-q14",
+      "sessionId": "3.3",
+      "subtopicTag": "Descoberta Dinâmica (tools/list) vs. Injeção Estática de Schemas",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Um desenvolvedor modificou o orquestrador MCP abaixo removendo o `.sort()` e passando a chamar `loadTools()` a cada iteração do loop `for (let turn = 0; turn < 5; turn++)`, enquanto o servidor MCP retorna ferramentas em ordem aleatória de hash/map a cada requisição. Qual impacto técnico direto essa mudança provoca em produção?",
+      "codeSnippet": "async function runWithBrokenCaching(mcpClient: Client, userPrompt: string) {\n  const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [\n    { role: 'user', content: userPrompt }\n  ];\n  for (let turn = 0; turn < 5; turn++) {\n    // Erro: reconsulta a cada turno sem ordenação determinística!\n    const { tools } = await mcpClient.listTools();\n    const dynamicTools = tools.map((t) => ({\n      type: 'function' as const,\n      function: {\n        name: t.name,\n        description: t.description ?? '',\n        parameters: t.inputSchema as Record<string, unknown>\n      }\n    }));\n    const res = await openai.chat.completions.create({\n      model: 'gpt-4o-mini',\n      messages,\n      tools: dynamicTools\n    });\n    // ... continuação do loop agêntico\n  }\n}",
+      "options": [
+        "Como `tools[]` integra o prefixo inicial do contexto enviado ao LLM, reordenar ferramentas entre turnos ou mutar o catálogo a cada iteração quebra a igualdade byte-a-byte do prefixo e invalida o KV-Cache (Prompt Caching) em todos os turnos $2 \\dots 5$, além de adicionar latência IPC/rede desnecessária por turno.",
+        "O código melhora a taxa de acerto do Prompt Caching em 90%, pois força o servidor de inferência da OpenAI a reindexar o KV-Cache com prioridade máxima.",
+        "A API da OpenAI lança erro HTTP 400 imediato caso `tools[]` não esteja ordenado em ordem alfabética decrescente no payload JSON.",
+        "Não há impacto em tokens ou cache, porque os provedores de LLM removem automaticamente o array `tools[]` antes de computar o prefixo do KV-Cache."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Como enfatiza a nota da Seção 3.2 (em conexão com a Sessão 2.4), o array `tools[]` compõe o prefixo inicial da janela de contexto usada pelo *Prompt Caching* (KV-Cache). Quando `listTools()` é chamado a cada turno e devolve as ferramentas em ordem não determinística (sem `.sort((a, b) => a.name.localeCompare(b.name))`), o prefixo muda a cada iteração do loop, causando *cache miss* contínuo (fator $\\alpha_{\\text{miss}} \\approx 1$ em vez de desconto de $50\\%\\text{–}90\\%$) além de gastar IPC/rede extra em `listTools()` por turno. A alternativa B inverte o funcionamento do KV-Cache, que exige correspondência exata de prefixo. A alternativa C é falsa porque a API aceita qualquer ordem sintaticamente válida, apenas perde cache. A alternativa D é falsa porque definições de tools fazem parte do *prefill* e do KV-Cache.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#descoberta-dinamica-vs-injecao-estatica",
+      "officialDocUrl": "https://platform.openai.com/docs/guides/prompt-caching",
+      "officialDocLabel": "OpenAI – Prompt Caching Guide"
+    },
+    {
+      "id": "m03-s03-q15",
+      "sessionId": "3.3",
+      "subtopicTag": "Descoberta Dinâmica (tools/list) vs. Injeção Estática de Schemas",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Em um Host MCP corporativo que consome dezenas de servidores desconhecidos a priori, como as `annotations` de `tools/list` e o campo `isError` de `tools/call` permitem construir políticas genéricas de governança e resiliência sem hardcodar nomes de ferramentas no Host?",
+      "options": [
+        "O Host ignora `annotations` porque são executadas exclusivamente dentro do kernel do LLM, e trata `isError: true` encerrando o processo do servidor MCP via SIGKILL.",
+        "O Host exige que toda ferramenta tenha `readOnlyHint: true` no JSON Schema para compilar o código TypeScript, rejeitando ferramentas de escrita no handshake.",
+        "O Host delega ao próprio MCP Server a renderização de modais HTML no navegador do usuário, dispensando qualquer política no Client.",
+        "O Host lê `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) devolvidas por `tools/list` para decidir dinamicamente quais chamadas exigem aprovação Human-in-the-Loop ou permitem retry seguro, enquanto `isError: true` em `tools/call` sinaliza erros recuperáveis de negócio para o LLM ajustar argumentos sem romper a sessão JSON-RPC."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Conforme a Seção 3.1 e *MCP Concepts – Tools*, `annotations` fornecem dicas comportamentais padronizadas no momento da descoberta (`tools/list`) para o Host/UI aplicar travas de confirmação humana em ações destrutivas (`destructiveHint: true`) ou aprovar leitura automática (`readOnlyHint: true`) sem conhecer nomes específicos de ferramentas em tempo de compilação; já `isError: true` em `tools/call` encapsula erros de domínio para autocorreção do modelo mantendo o canal JSON-RPC íntegro. A alternativa A erra ao ignorar `annotations` e matar o processo diante de erro de negócio. A alternativa B é falsa porque ferramentas destrutivas/de escrita são suportadas normalmente e protegidas por políticas de confirmação. A alternativa C viola a arquitetura MCP, pois a UI e o HITL pertencem ao Host, não ao MCP Server.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#descoberta-dinamica-vs-injecao-estatica",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools",
+      "officialDocLabel": "MCP Concepts – Tools & Dynamic Discovery"
+    },
+    {
+      "id": "m03-s03-q16",
+      "sessionId": "3.3",
+      "subtopicTag": "Versionamento Independente, Portabilidade e Custo de Contexto",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Considerando o ciclo de vida multi-equipe (*CI/CD desacoplado*) e a portabilidade (*Write-Once, Run-Everywhere*) de servidores MCP, qual prática de versionamento evita quebrar prompts e suítes de *evals* dos clientes consumidores?",
+      "options": [
+        "Publicar mudanças que renomeiam ferramentas ou tornam novos parâmetros obrigatórios silenciosamente na mesma versão patch, sem janela de depreciação.",
+        "Aplicar SemVer rigoroso: manter adições opcionais em `inputSchema`, correções de bug e otimizações internas de query compatíveis em runtime sem PRs nos consumidores, enquanto renomeações ou novos campos obrigatórios exigem bump de versão e janela de depreciação — preservando a portabilidade em Cursor, Claude Desktop, MCP Inspector e Apps próprios.",
+        "Obrigar cada consumidor (Cursor, Claude Desktop e App Web) a manter um fork exclusivo do código-fonte do servidor MCP dentro do próprio repositório.",
+        "Desabilitar a validação de contrato no MCP Inspector para que qualquer divergência de schema seja corrigida por regex no prompt de sistema."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. As Seções 4.1 e 4.2 explicam que o desacoplamento permite ao squad dono do servidor (ex.: `analytics-mcp-server`) evoluir queries, corrigir bugs e adicionar campos opcionais sem abrir Pull Requests nos apps consumidores, mas exige SemVer rigoroso: quebras como renomear tools ou adicionar campos `required` precisam de versionamento e depreciação gradual para não quebrar prompts e *evals* em produção nos diversos clientes (IDEs, Claude Desktop, QA com MCP Inspector e back-ends próprios). A alternativa A descreve uma *breaking change* silenciosa que quebra agentes em produção. A alternativa C anula o ganho de portabilidade *Write-Once, Run-Everywhere*. A alternativa D abandona a validação de contratos antes do deploy.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#versionamento-portabilidade-custo-contexto",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/tools/inspector",
+      "officialDocLabel": "MCP Inspector – Interactive Contract Validation"
+    },
+    {
+      "id": "m03-s03-q17",
+      "sessionId": "3.3",
+      "subtopicTag": "Versionamento Independente, Portabilidade e Custo de Contexto",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "intermediate",
+      "question": "Por que conectar simultaneamente 6 servidores MCP expondo 100 ferramentas ($M = 100$, com média $\\bar{\\tau}_{\\text{tool}} = 320$ tokens) sem filtragem gera a armadilha conhecida como *Token Bloat* e *Tool Explosion*?",
+      "options": [
+        "Porque o protocolo JSON-RPC 2.0 duplica cada caractere UTF-8 dez vezes durante o transporte HTTP para garantir redundância.",
+        "Porque os provedores de LLM cobram uma taxa fixa mensal por servidor MCP instalado, independentemente do número de chamadas.",
+        "Porque, ao contrário de APIs REST tradicionais, no LLM o sistema paga em dinheiro, latência (TTFT de prefill) e acurácia (*selection confusion*) por TODA ferramenta declarada no array `tools[]` em TODA iteração do loop — somando 32.000 tokens fixos por turno (160.000 tokens em 5 turnos), mesmo para as 98% não acionadas.",
+        "Porque modelos modernos só aceitam no máximo 3 ferramentas em JSON Schema e truncam automaticamente o restante do prompt do usuário."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme a Seção 4.3, $T_{\\text{tools}} \\approx M \\cdot \\bar{\\tau}_{\\text{tool}} = 100 \\times 320 = 32.000$ tokens fixos injetados antes mesmo da pergunta do usuário, repetidos nos $K = 5$ turnos ($160.000$ tokens de definições por tarefa). Além do custo financeiro direto (US\\$ 0,48/tarefa a US\\$ 3,00/M sem cache, chegando a US\\$ 48.000,00/mês em $Q = 100.000$ tarefas), esse excesso eleva o $\\text{TTFT}$ de *prefill* e provoca *selection confusion* na atenção do modelo. A alternativa A inventa uma regra fictícia do JSON-RPC 2.0. A alternativa B é falsa porque o custo é por token processado por turno, não taxa fixa por servidor. A alternativa D é falsa porque as APIs aceitam dezenas/centenas de schemas, sendo o prejuízo de custo, latência e precisão de escolha.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#versionamento-portabilidade-custo-contexto",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools",
+      "officialDocLabel": "MCP Concepts – Tools & Dynamic Discovery"
+    },
+    {
+      "id": "m03-s03-q18",
+      "sessionId": "3.3",
+      "subtopicTag": "Versionamento Independente, Portabilidade e Custo de Contexto",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Qual conjunto de quatro mitigações arquiteturais é recomendado no capítulo para eliminar o *Token Bloat* e a *Tool Explosion* em plataformas com dezenas de capacidades MCP?",
+      "options": [
+        "Filtragem Semântica (Tool RAG em memória $< 5\\text{ ms}$ enviando Top-$k$ com $k \\in [6, 12]$), Carregamento Preguiçoso (Lazy Tool Loading via meta-tool sob demanda), Granularidade Orientada à Intenção (consolidar CRUDs em ferramentas coesas de negócio) e Prefixo Estável ordenado com Prompt Caching.",
+        "Substituir todas as descrições e schemas JSON por siglas de 2 letras sem documentação, desabilitar o Prompt Caching, dividir cada endpoint REST em 5 micro-tools separadas e aumentar a temperatura do LLM para 1,5.",
+        "Mover todo o array `tools[]` para dentro da mensagem de retorno do usuário no último turno e exigir que o LLM adivinhe o nome dos parâmetros sem JSON Schema.",
+        "Proibir servidores MCP em rede, rodando todas as 100 funções como evals síncronos no navegador do usuário antes de invocar o LLM."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. A Seção 4.4 lista exatamente essas quatro alavancas: (1) *Tool RAG* indexando embeddings de `(name + description)` em memória ($< 5\\text{ ms}$) para selecionar Top-$k$ ($k \\in [6, 12]$), reduzindo $T_{\\text{tools}}$ em $85\\%\\text{–}92\\%$; (2) *Lazy Tool Loading* com meta-tool como `habilitar_modulo_mcp(dominio)`; (3) Granularidade orientada à intenção (consolidar, por exemplo, 12 ações CRUD cruas em 2 ferramentas de negócio coesas); e (4) Prefixo estável ordenado deterministicamente para atingir $50\\%\\text{–}90\\%$ de desconto em *Prompt Caching* nos turnos $2 \\dots K$. A alternativa B piora a *selection confusion* e multiplica o número de tools. A alternativa C remove os contratos tipados e aumenta alucinação de parâmetros. A alternativa D é tecnicamente inviável e confunde *evals* com execução de ferramentas.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#versionamento-portabilidade-custo-contexto",
+      "officialDocUrl": "https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching",
+      "officialDocLabel": "Anthropic – Prompt Caching Guide"
+    },
+    {
+      "id": "m03-s03-q19",
+      "sessionId": "3.3",
+      "subtopicTag": "Versionamento Independente, Portabilidade e Custo de Contexto",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Ao combinar *Tool RAG* (filtragem semântica por Top-$k$) com *Prompt Caching* em uma conversa multi-turno de $K = 5$ iterações, qual erro sutil de engenharia pode anular o fator de economia do cache ($\\alpha_{\\text{miss}}$) e como evitá-lo?",
+      "options": [
+        "Enviar o mesmo subconjunto ordenado de ferramentas do turno 1 ao turno 5 anula o Prompt Caching porque o provedor bloqueia caches idênticos após duas iterações.",
+        "Reduzir o catálogo de $M = 100$ para $k = 8$ ferramentas aumenta o $\\text{TTFT}$ de prefill, tornando o custo mensal sempre maior do que manter $M = 100$.",
+        "O *Prompt Caching* só funciona quando todas as descrições de ferramentas são reescritas em latim ou inglês arcaico a cada turno.",
+        "Recomputar e variar o subconjunto Top-$k$ (ou mudar sua ordenação) a cada turno do mesmo loop muda o prefixo de `tools[]`, causando cache miss em toda iteração ($\\alpha_{\\text{miss}} \\approx 1$); para preservar o hit rate nos turnos $2 \\dots K$, o subconjunto ativo daquela tarefa deve ser fixado na entrada e ordenado deterministicamente (ou expandido via Lazy Loading apenas quando estritamente necessário)."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Como visto nas Seções 3.2, 4.3 e 4.4, o KV-Cache exige que o prefixo inicial (`system` + `tools[]`) permaneça idêntico entre os turnos $1 \\dots K$ para reduzir $\\alpha_{\\text{miss}}$ (por exemplo, para $\\approx 0{,}25$ em vez de $1$). Se um *Tool RAG* ingênuo selecionar um conjunto diferente ou reordenado a cada iteração do loop agêntico baseado no resultado intermediário da tool, ele invalida o cache do prefixo inteiro a cada chamada. Fixar e ordenar deterministicamente o conjunto Top-$k$ por tarefa (ou manter um catálogo base estável com *lazy loading* pontual) garante tanto a redução de $M$ quanto o desconto de cache nos turnos $2 \\dots K$. A alternativa A inverte a mecânica de prefix caching. A alternativa B é falsa porque menos tokens em `tools[]` reduzem o *prefill* e o $\\text{TTFT}$. A alternativa C é absurda.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#versionamento-portabilidade-custo-contexto",
+      "officialDocUrl": "https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching",
+      "officialDocLabel": "Anthropic – Prompt Caching Guide"
+    },
+    {
+      "id": "m03-s03-q20",
+      "sessionId": "3.3",
+      "subtopicTag": "Versionamento Independente, Portabilidade e Custo de Contexto",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Baseado na modelagem matemática da Seção 4.3 ($C_{\\text{tools,mês}} = \\frac{Q \\cdot K \\cdot M \\cdot \\bar{\\tau}_{\\text{tool}}}{10^6} \\cdot P_{\\text{in}} \\cdot \\alpha_{\\text{miss}}$) implementada na função TypeScript abaixo, quais serão os custos mensais de definições de ferramentas para os cenários `semMitigacao` e `comToolRagECache`, respectivamente?",
+      "codeSnippet": "interface ToolCostParams {\n  monthlyTasksQ: number;\n  turnsPerTaskK: number;\n  activeToolsM: number;\n  avgTokensPerTool: number;\n  inputUsdPerMillion: number;\n  cacheMissFactor: number;\n}\n\nexport function calcMonthlyToolCostUsd(p: ToolCostParams): number {\n  const tokensPerTurn = p.activeToolsM * p.avgTokensPerTool;\n  const monthlyToolTokens = p.monthlyTasksQ * p.turnsPerTaskK * tokensPerTurn;\n  return (monthlyToolTokens / 1_000_000) * p.inputUsdPerMillion * p.cacheMissFactor;\n}\n\nconst semMitigacao = calcMonthlyToolCostUsd({\n  monthlyTasksQ: 50_000, turnsPerTaskK: 5, activeToolsM: 80,\n  avgTokensPerTool: 300, inputUsdPerMillion: 3.0, cacheMissFactor: 1.0\n});\n\nconst comToolRagECache = calcMonthlyToolCostUsd({\n  monthlyTasksQ: 50_000, turnsPerTaskK: 5, activeToolsM: 8,\n  avgTokensPerTool: 300, inputUsdPerMillion: 3.0, cacheMissFactor: 0.25\n});",
+      "options": [
+        "`semMitigacao`: US\\$ 3.600,00/mês; `comToolRagECache`: US\\$ 360,00/mês.",
+        "`semMitigacao`: US\\$ 18.000,00/mês; `comToolRagECache`: US\\$ 450,00/mês.",
+        "`semMitigacao`: US\\$ 18.000,00/mês; `comToolRagECache`: US\\$ 1.800,00/mês.",
+        "`semMitigacao`: US\\$ 6.000,00/mês; `comToolRagECache`: US\\$ 150,00/mês."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. No cenário `semMitigacao`: $T_{\\text{tools}} = 80 \\times 300 = 24.000$ tokens/turno; multiplicando por $K = 5$ turnos e $Q = 50.000$ tarefas, temos $6.000$ milhões de tokens/mês; a US\\$ 3,00/M com $\\alpha_{\\text{miss}} = 1{,}0$, o custo é $6.000 \\times 3{,}0 \\times 1{,}0 = \\text{US\\$ } 18.000{,}00$/mês. No cenário `comToolRagECache`: Tool RAG reduz $M$ de $80$ para $8$ ($T_{\\text{tools}} = 2.400$ tokens/turno, $600$ milhões de tokens/mês), e o Prompt Caching aplica $\\alpha_{\\text{miss}} = 0{,}25$, resultando em $600 \\times 3{,}0 \\times 0{,}25 = \\text{US\\$ } 450{,}00$/mês (economia de $97{,}5\\%$). A alternativa A esquece de multiplicar por $K = 5$ turnos no cálculo base ($3.600 = 18.000 / 5$) e ignora $\\alpha_{\\text{miss}}$. A alternativa C calcula corretamente `semMitigacao`, mas esquece de multiplicar por `cacheMissFactor: 0.25` em `comToolRagECache` ($1.800$). A alternativa D ignora `inputUsdPerMillion: 3.0`, reportando apenas os milhões de tokens e seu quarto.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#versionamento-portabilidade-custo-contexto",
+      "officialDocUrl": "https://platform.openai.com/docs/guides/prompt-caching",
+      "officialDocLabel": "OpenAI – Prompt Caching Guide"
+    },
+    {
+      "id": "m03-s03-q21",
+      "sessionId": "3.3",
+      "subtopicTag": "Framework de Decisão Arquitetural: Quando Usar Function Calling vs. MCP",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "De acordo com a Matriz de Decisão por Cenário Real (Seção 5.1), em qual situação o uso de **Function Calling Local** é explicitamente recomendado e tentar impor um servidor MCP configura um anti-padrão?",
+      "options": [
+        "Para ações acopladas ao estado de UI/Canvas (exigindo latência $< 2\\text{ ms}$ e acesso direto ao estado em memória) ou helpers efêmeros exclusivos de um único pipeline (como `emit_verdict`), além de MVPs com 1 único agente isolado.",
+        "Para expor um banco de dados corporativo PostgreSQL e um ERP que precisam ser consumidos com RBAC por um app Web, um bot do Slack e engenheiros no Cursor.",
+        "Para isolar um pipeline pesado de automação com Playwright/Chromium e bindings C++ de OCR desenvolvidos em Python por outro squad.",
+        "Para permitir que um time de Dados publique ferramentas analíticas com ciclo de CI/CD independente do repositório da equipe de IA."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. A Seção 5.1 mostra que Function Calling Local é a escolha certa para MVPs de 1 agente isolado, mutações de estado de UI/Canvas ($< 2\\text{ ms}$ em memória — onde trafegar via RPC remoto é anti-padrão) e helpers efêmeros internos de um pipeline que acessam transações ou objetos temporários da requisição (ex.: `emit_verdict`). As alternativas B, C e D descrevem exatamente os três cenários clássicos onde **MCP Server Dedicado** é obrigatório (reúso multi-cliente com RBAC único, isolamento de runtime pesado/poliglota com *blast radius*, e independência de deploy multi-time).",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#framework-decisao-arquitetural",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Architecture – Design Principles"
+    },
+    {
+      "id": "m03-s03-q22",
+      "sessionId": "3.3",
+      "subtopicTag": "Framework de Decisão Arquitetural: Quando Usar Function Calling vs. MCP",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Aplique a Rubrica Quantitativa (0–10 pontos nos 5 critérios $w_1 \\dots w_5$) ao seguinte cenário: uma nova ferramenta de consulta de frete em TypeScript chama uma API REST externa simples ($\\approx 80\\text{ ms}$, sujeita a falhas de I/O externo); hoje atende apenas 1 agente web, mas há plano para atender um segundo agente interno futuro; é mantida pelo mesmo squad em pacotes separados no monorepo. Qual pontuação $S$ e recomendação arquitetural resultam da rubrica?",
+      "options": [
+        "$S = 2$ ($w_1=0, w_2=0, w_3=1, w_4=1, w_5=0$) $\\rightarrow$ Function Calling Local puro sem qualquer preparação para extração.",
+        "$S = 10$ ($w_1=2, w_2=2, w_3=2, w_4=2, w_5=2$) $\\rightarrow$ MCP Server Dedicado obrigatório em cluster Kubernetes separado desde o dia 1.",
+        "$S = 6$ ($w_1=1, w_2=1, w_3=1, w_4=1, w_5=2$) $\\rightarrow$ Padrão Híbrido / Porta Preparatória (`LocalToolHandler` isolado atrás de contrato limpo, pronto para extração futura em MCP quando o segundo agente entrar).",
+        "$S = 3$ ($w_1=1, w_2=0, w_3=1, w_4=0, w_5=1$) $\\rightarrow$ Proibir o uso de `LocalToolHandler` e acoplar a API key diretamente no front-end."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Avaliando cada critério da Seção 5.2: Reúso Multi-Cliente $w_1 = 1$ (2+ agentes internos futuros); Independência de Time/Deploy $w_2 = 1$ (pacotes separados no monorepo); Fronteira de Segurança $w_3 = 1$ (API externa simples, sem RBAC complexo); Heterogeneidade e *Blast Radius* $w_4 = 1$ (I/O externo sujeito a falhas em TS); e Tolerância a IPC/Estado $w_5 = 2$ (operação I/O-bound $> 30\\text{ ms}$, pois leva $\\approx 80\\text{ ms}$). A soma é $S = 1 + 1 + 1 + 1 + 2 = 6$, enquadrando-se na faixa $S \\in [4, 6]$ (**Padrão Híbrido / Porta Preparatória**). A alternativa A zera critérios onde há pontuação `1` e ignora que chamada de $80\\text{ ms}$ é I/O-bound ($w_5 = 2$). A alternativa B atribui pontuação máxima sem haver IDEs externas, outro squad com CI/CD próprio, RBAC complexo ou runtime nativo pesado. A alternativa D erra a soma dos critérios e propõe uma prática insegura de chaves no front-end.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#framework-decisao-arquitetural",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/architecture",
+      "officialDocLabel": "MCP Architecture – Design Principles"
+    },
+    {
+      "id": "m03-s03-q23",
+      "sessionId": "3.3",
+      "subtopicTag": "Framework de Decisão Arquitetural: Quando Usar Function Calling vs. MCP",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Por que arquiteturas de IA maduras em produção adotam o **Padrão Híbrido** em vez de escolher exclusivamente Function Calling local ou exclusivamente MCP para 100% das ferramentas?",
+      "options": [
+        "Porque o protocolo MCP proíbe ferramentas que recebam objetos JSON aninhados, exigindo Function Calling local para tipos complexos.",
+        "Porque o Padrão Híbrido permite executar ações efêmeras de UI e estado em memória com latência sub-milissegundo ($< 1\\text{ ms}$) via Function Calling nativo, enquanto delega sistemas corporativos (PostgreSQL, ERP, Git) e runtimes pesados a MCP Servers isolados e reutilizáveis no mesmo loop agêntico.",
+        "Porque o Padrão Híbrido elimina a necessidade de JSON Schema, permitindo que ferramentas locais sejam chamadas sem declaração no payload do LLM.",
+        "Porque os SDKs da OpenAI e da Anthropic bloqueiam chamadas a APIs REST se houver mais de um servidor MCP conectado ao mesmo Host."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. A Seção 5.3 mostra que Function Calling e MCP não são mutuamente exclusivos: no mesmo loop agêntico, ações locais como `aplicar_filtro_ui` exigem acesso imediato ao estado da sessão/interface em $< 1\\text{ ms}$ sem overhead de IPC/rede, enquanto integrações com `postgres` ou `erp` precisam de isolamento de segredos, *blast radius* e reúso multi-cliente via MCP. A alternativa A é falsa porque MCP suporta qualquer JSON Schema completo em `inputSchema`. A alternativa C é falsa porque tanto ferramentas locais quanto remotas precisam ser compiladas no catálogo `tools[]` enviado ao LLM. A alternativa D é falsa porque o LLM recebe apenas schemas unificados e não conhece quantos servidores MCP existem por trás do Host.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#framework-decisao-arquitetural",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools",
+      "officialDocLabel": "MCP Concepts – Tools & Dynamic Discovery"
+    },
+    {
+      "id": "m03-s03-q24",
+      "sessionId": "3.3",
+      "subtopicTag": "Framework de Decisão Arquitetural: Quando Usar Function Calling vs. MCP",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Analise a implementação de `HybridToolRouter` abaixo quando registra simultaneamente a ferramenta local `aplicar_filtro_ui` e dois servidores MCP (`crm` e `erp`) em que **ambos** expõem uma tool chamada `buscar_registro`. Como `buildToolCatalog()` e `dispatch()` evitam colisão de nomes e preservam o KV-Cache?",
+      "codeSnippet": "export class HybridToolRouter {\n  private readonly routes = new Map<string, RouteTarget>();\n  constructor(\n    private readonly localTools: LocalNativeTool[],\n    private readonly mcpClients: ReadonlyMap<string, Client>\n  ) {}\n\n  async buildToolCatalog(): Promise<OpenAI.Chat.Completions.ChatCompletionTool[]> {\n    this.routes.clear();\n    const compiled: OpenAI.Chat.Completions.ChatCompletionTool[] = [];\n    for (const local of this.localTools) {\n      this.routes.set(local.name, { kind: 'local', tool: local });\n      compiled.push({ type: 'function', function: { name: local.name, description: local.description, parameters: local.parameters } });\n    }\n    for (const [alias, client] of this.mcpClients.entries()) {\n      const { tools } = await client.listTools();\n      for (const remote of tools) {\n        const namespaced = `mcp__${alias}__${remote.name}`;\n        this.routes.set(namespaced, { kind: 'mcp', client, remoteName: remote.name });\n        compiled.push({\n          type: 'function',\n          function: { name: namespaced, description: `[${alias}] ${remote.description ?? ''}`.trim(), parameters: remote.inputSchema as Record<string, unknown> }\n        });\n      }\n    }\n    return compiled.sort((a, b) => (a.type === 'function' && b.type === 'function' ? a.function.name.localeCompare(b.function.name) : 0));\n  }\n}",
+      "options": [
+        "O roteador descarta a segunda ocorrência de `buscar_registro` para impedir nomes duplicados e ordena o catálogo pela latência medida de cada servidor.",
+        "O roteador altera o nome original da função dentro do código-fonte remoto dos servidores MCP via JSON-RPC para que eles nunca mais possam usar `buscar_registro`.",
+        "Ferramentas MCP recebem namespacing determinístico (`mcp__crm__buscar_registro` e `mcp__erp__buscar_registro`) e prefixo `[alias]` na descrição para o LLM, o `Map` guarda `{ kind: 'mcp', client, remoteName: 'buscar_registro' }` para enviar o nome original no `callTool`, e o retorno aplica `.sort()` por `function.name` mantendo o prefixo estável para o KV-Cache.",
+        "O roteador envia `mcp__crm__buscar_registro` para `client.callTool` no servidor remoto, esperando que o próprio servidor faça o split da string pelo separador `__`."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. No código da Seção 5.3, `buildToolCatalog()` evita colisões entre ferramentas de servidores distintos gerando `mcp__${alias}__${remote.name}` no catálogo do LLM (`mcp__crm__buscar_registro` e `mcp__erp__buscar_registro`) e prefixando a descrição com `[${alias}]`. No `Map` interno `this.routes`, armazena `{ kind: 'mcp', client, remoteName: remote.name }` — preservando o nome original `buscar_registro` para enviar em `target.client.callTool({ name: target.remoteName, ... })` — e ordena alfabeticamente o array compilado para proteger o KV-Cache. A alternativa A é falsa porque nenhuma ferramenta é descartada nem ordenada por latência. A alternativa B é falsa porque os servidores remotos não são modificados. A alternativa D é falsa porque `dispatch` envia `target.remoteName`, nunca o nome com namespace.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#framework-decisao-arquitetural",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools",
+      "officialDocLabel": "MCP Concepts – Tools & Dynamic Discovery"
+    },
+    {
+      "id": "m03-s03-q25",
+      "sessionId": "3.3",
+      "subtopicTag": "Framework de Decisão Arquitetural: Quando Usar Function Calling vs. MCP",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Examine o método `dispatch` do `HybridToolRouter` abaixo em três cenários de execução: (1) o LLM alucina o nome `deletar_tudo`; (2) o LLM chama `mcp__erp__consultar_nota` e o servidor MCP responde `{ isError: true, content: [{ type: 'text', text: 'NF-e não encontrada' }] }`; (3) o LLM chama `aplicar_filtro_ui` com JSON válido. Qual comportamento exato ocorre em cada cenário?",
+      "codeSnippet": "async dispatch(toolName: string, rawJsonArgs: string): Promise<string> {\n  const target = this.routes.get(toolName);\n  if (!target) throw new Error(`Ferramenta não registrada: ${toolName}`);\n  const args = JSON.parse(rawJsonArgs) as Record<string, unknown>;\n\n  if (target.kind === 'local') {\n    return JSON.stringify(await target.tool.execute(args));\n  }\n  const result = await target.client.callTool({\n    name: target.remoteName,\n    arguments: args\n  });\n  return JSON.stringify({\n    isError: Boolean(result.isError),\n    content: result.content\n  });\n}",
+      "options": [
+        "Em (1) retorna `{ isError: true }` silenciosamente; em (2) lança exceção no Host interrompendo o loop; em (3) dispara uma chamada RPC via `mcpClient`.",
+        "Em (1) converte automaticamente para uma chamada MCP padrão; em (2) reinicia o servidor ERP; em (3) ignora `rawJsonArgs` porque ferramentas locais não aceitam argumentos.",
+        "Em (1) aguarda uma notificação `list_changed` antes de decidir; em (2) descarta `result.content` e devolve `\"null\"`; em (3) exige conversão obrigatória para `XML` antes de serializar.",
+        "Em (1) lança `Error('Ferramenta não registrada: deletar_tudo')` antes do `JSON.parse`; em (2) NÃO lança exceção e retorna o JSON serializado contendo `{ isError: true, content: [...] }` para o LLM se autocorrigir no turno seguinte; em (3) executa `target.tool.execute(args)` diretamente em memória local sem tráfego MCP."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Rastreando `dispatch()` linha a linha: (1) quando `toolName` não existe em `this.routes`, `if (!target) throw new Error(...)` interrompe imediatamente antes mesmo de parsear `rawJsonArgs`; (2) quando o destino tem `kind === 'mcp'`, erros de negócio sinalizados pelo servidor via `result.isError: true` não geram `throw` em `callTool` nem no `dispatch`, sendo devolvidos como string JSON `{ isError: true, content }` na mensagem de retorno da ferramenta para o LLM corrigir o próximo passo; (3) quando `kind === 'local'`, invoca `target.tool.execute(args)` diretamente em memória e serializa o resultado. As alternativas A, B e C contradizem diretamente a sequência de execução de `dispatch()`.",
+      "chapterAnchor": "cap-03-mcp-vs-function-calling-tradicional#framework-decisao-arquitetural",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/concepts/tools",
+      "officialDocLabel": "MCP Concepts – Tools & Dynamic Discovery"
+    }
+  ]
+}

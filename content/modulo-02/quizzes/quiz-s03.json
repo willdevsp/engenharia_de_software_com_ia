@@ -544,6 +544,44 @@
       "chapterAnchor": "cap-03-engenharia-prompts-em-codigo#laboratorio-pipeline-prompt-chaining-zod",
       "officialDocUrl": "https://platform.openai.com/docs/guides/structured-outputs",
       "officialDocLabel": "OpenAI – Structured Outputs Guide (zodTextFormat & zodResponseFormat)"
+    },
+    {
+      "id": "m02-s03-q29",
+      "sessionId": "2.3",
+      "subtopicTag": "Prompt Templates Tipados, Versionamento e Prevenção de Prompt Injection",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "No laboratório de Safeguard contra Prompt Injection em fluxos estruturados, por que normalizar a entrada com userInput.normalize(\"NFKC\") antes de aplicar heurísticas rápidas?",
+      "options": [
+        "Para neutralizar ataques com homóglifos Unicode e variações de compatibilidade que tentam burlar filtros literais antes do prompt.",
+        "Para comprimir o texto em Base64 e reduzir pela metade os tokens de entrada.",
+        "Para converter automaticamente idiomas estrangeiros para português.",
+        "Porque o Zod rejeita qualquer string UTF-8 que não passe por NFKC."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Atacantes utilizam caracteres homóglifos e formas Unicode alternativas para evadir expressões regulares literais. A normalização NFKC reduz essas variantes antes da inspeção determinística.",
+      "chapterAnchor": "laboratorio-de-engenharia-safeguard-contra-prompt-injection-em-fluxos-estruturados",
+      "officialDocUrl": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "officialDocLabel": "OWASP LLM01 — Prompt Injection"
+    },
+    {
+      "id": "m02-s03-q30",
+      "sessionId": "2.3",
+      "subtopicTag": "Structured Outputs com Constrained Decoding, JSON Schema e Zod",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Por que heurísticas de regex (< 1ms) nunca devem ser a única camada de defesa contra Prompt Injection em um assistente de agendamento?",
+      "options": [
+        "Porque regex é facilmente contornada por paráfrases, outros idiomas, codificações ou injeção indireta; ela serve apenas como filtro inicial barato que deve ser combinado com classificador dedicado e contrato de saída com estado explícito de recusa.",
+        "Porque expressões regulares consomem mais tokens do que uma chamada a um modelo frontier.",
+        "Porque o JavaScript não suporta regex case-insensitive em produção.",
+        "Porque Structured Outputs com Zod já bloqueiam 100% dos ataques de Prompt Injection sozinhos."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Defesa em profundidade exige múltiplas camadas: filtros determinísticos rápidos bloqueiam padrões óbvios a custo zero, enquanto classificadores probabilísticos/moderação e contratos de saída explícitos cobrem ataques semânticos e evasões.",
+      "chapterAnchor": "laboratorio-de-engenharia-safeguard-contra-prompt-injection-em-fluxos-estruturados",
+      "officialDocUrl": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "officialDocLabel": "OWASP LLM01 — Defense in Depth"
     }
   ]
 }

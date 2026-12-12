@@ -1,7 +1,7 @@
 {
   "name": "engenharia-software-ia-kurs",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "compile:content": "node scripts/compile-content.mjs",

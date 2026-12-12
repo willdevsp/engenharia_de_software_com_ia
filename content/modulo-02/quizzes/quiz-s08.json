@@ -546,42 +546,40 @@
     {
       "id": "m02-s08-q29",
       "sessionId": "2.8",
-      "subtopicTag": "Arquitetura de Produção: Files API, Limites de Payload, Privacidade (LGPD) e Custos Multimodais",
+      "subtopicTag": "Lab 1: OCR Inteligente de Documentos (PDFs, Notas Fiscais, Tabelas) para JSON Validado com Zod",
       "cognitiveLevel": "code-practice",
-      "difficulty": "intermediate",
-      "question": "Analise o snippet TypeScript de Context Caching multimodal com Gemini `Files API`. Qual cuidado operacional crítico distingue o ciclo de vida desse arquivo em relação a um fluxo *one-shot* sem cache?",
-      "codeSnippet": "const uploaded = await ai.files.upload({ file: caminhoVideo, config: { mimeType: 'video/mp4' } });\nconst videoPronto = await aguardarVideoAtivo(uploaded.name!);\n\nconst cacheVideo = await ai.caches.create({\n  model: 'gemini-2.5-flash',\n  config: {\n    ttl: '600s',\n    systemInstruction: 'Responda perguntas técnicas baseadas exclusivamente no vídeo anexado.',\n    contents: createUserContent([createPartFromUri(videoPronto.uri!, videoPronto.mimeType!)]),\n  },\n});\n\nconst consulta = await ai.models.generateContent({\n  model: 'gemini-2.5-flash',\n  config: { cachedContent: cacheVideo.name },\n  contents: 'Qual comando aparece no terminal entre 04:10 e 04:45?',\n});",
+      "difficulty": "advanced",
+      "question": "Na triagem multimodal de pedidos clínicos (Doc Analysis / Medical Appointment), em quais situações a função determinística requiresHumanReview(doc) deve escalar o documento para revisão humana?",
       "options": [
-        "O arquivo `uploaded` deve ser deletado via `ai.files.delete` antes de criar `cacheVideo`, caso contrário `ai.caches.create` falha.",
-        "Enquanto `cacheVideo` estiver ativo para múltiplas consultas (durante o `ttl` de `600s`), NÃO se deve chamar `ai.files.delete({ name: uploaded.name })` imediatamente após a primeira consulta; a exclusão ativa na `Files API` ocorre apenas ao encerrar ou expirar o ciclo do cache, ao contrário do *one-shot* que deleta logo no `finally`.",
-        "O campo `ttl: '600s'` apaga automaticamente o código TypeScript local do disco após 10 minutos.",
-        "`cachedContent` substitui o `aguardarVideoAtivo`, permitindo criar cache mesmo enquanto o vídeo ainda está em `'PROCESSING'`."
+        "Quando specialty estiver ausente, examCodes estiver vazio, urgency for \"urgent\" ou a confiança de qualquer campo crítico ficar abaixo do limiar (ex.: < 0.85).",
+        "Apenas quando o arquivo enviado for um PDF com mais de 50 páginas.",
+        "Somente quando o JSON retornado pelo modelo falhar no JSON.parse().",
+        "Nunca, pois modelos multimodais com Zod garantem 100% de precisão em caligrafia médica manuscrita."
       ],
-      "correctOptionIndex": 1,
-      "explanation": "A alternativa correta é a B. Conforme destacado na Seção 5 do capítulo, a regra de chamar `ai.files.delete({ name })` imediatamente após a inferência possui uma exceção explícita: quando há um Context Cache ativo (`cacheVideo`) apontando para o URI do arquivo na `Files API`, esse arquivo precisa permanecer disponível durante o TTL do cache para atender às próximas perguntas (`cachedContent: cacheVideo.name`). A alternativa A quebraria o cache; a C inventa deleção de código local; e a D ignora que o vídeo precisa estar `'ACTIVE'` antes da criação do cache.",
-      "chapterAnchor": "cap-08-aplicacoes-praticas-multimodais#arquitetura-producao-files-api-lgpd-custos",
-      "officialDocUrl": "https://ai.google.dev/gemini-api/docs/video-understanding",
-      "officialDocLabel": "Google Gemini – Video Understanding"
+      "correctOptionIndex": 0,
+      "explanation": "Structured Outputs garante formato sintático válido, não verdade clínica. Impor um gate determinístico baseado em campos obrigatórios, urgência e limiar de confiança por campo impede agendamentos incorretos em guias manuscritas ou casos urgentes.",
+      "chapterAnchor": "laboratorio-de-engenharia-analise-documental-multimodal-e-triagem-estruturada-de-agendamento",
+      "officialDocUrl": "https://ai.google.dev/gemini-api/docs/document-processing",
+      "officialDocLabel": "Google Gemini — Document Processing"
     },
     {
       "id": "m02-s08-q30",
       "sessionId": "2.8",
       "subtopicTag": "Arquitetura de Produção: Files API, Limites de Payload, Privacidade (LGPD) e Custos Multimodais",
-      "cognitiveLevel": "code-practice",
-      "difficulty": "advanced",
-      "question": "Examine a função de observabilidade sanitizada e estimativa de custo multimodal em TypeScript. Por que o payload enviado a `telemetryClient.track` atende simultaneamente à governança **LGPD** e à visibilidade financeira da fórmula mensal?",
-      "codeSnippet": "export interface EventoExtracaoTelemetry {\n  documentHash: string;\n  pageCount: number;\n  tokenUsage: { inputTokens: number; outputTokens: number };\n  latencyMs: number;\n  auditoriaValida: boolean;\n  custoEstimadoUsd: number;\n}\n\nexport function calcularCustoDocUsd(pageCount: number, tokensPorPag: number, tokensSaida: number, cInPorMilhao: number, cOutPorMilhao: number): number {\n  const custoEntrada = ((pageCount * tokensPorPag) * cInPorMilhao) / 1_000_000;\n  const custoSaida = (tokensSaida * cOutPorMilhao) / 1_000_000;\n  return Number((custoEntrada + custoSaida).toFixed(6));\n}\n\nexport function registrarTelemetriaSegura(evt: EventoExtracaoTelemetry, telemetryClient: { track: (name: string, data: EventoExtracaoTelemetry) => void }) {\n  telemetryClient.track('ocr.document.completed', evt);\n}",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Sob a ótica de minimização de dados (LGPD) em pipelines de documentos clínicos, como devem ser tratados os arquivos brutos nos logs de observabilidade?",
       "options": [
-        "Porque `documentHash` expõe o CPF completo em texto claro para auditoria no Datadog, enquanto `custoEstimadoUsd` é sempre zero.",
-        "Porque `calcularCustoDocUsd` divide apenas por `1_000` em vez de `1_000_000`, inflando o orçamento para gerar margem de segurança.",
-        "Porque `registrarTelemetriaSegura` envia o Base64 do PDF comprimido dentro do campo `pageCount`.",
-        "Porque registra exclusivamente métricas técnicas não identificáveis (`documentHash`, `pageCount`, `tokenUsage`, `latencyMs`, `auditoriaValida` e custo em USD pela divisão por $10^6$), omitindo buffers Base64 de imagens/PDFs e transcrições com PII."
+        "Nunca gravar o PDF ou imagem bruta em ferramentas de tracing/logs; persistir apenas o hash do documento, metadados sanitizados e resultado da triagem, com expiração curta no storage.",
+        "Anexar a imagem em Base64 em todos os traces do Langfuse por 5 anos para facilitar debug.",
+        "Compartilhar a URL pública da guia médica sem autenticação para acelerar o OCR.",
+        "Armazenar o CPF e o diagnóstico completo na query string da API REST."
       ],
-      "correctOptionIndex": 3,
-      "explanation": "A alternativa correta é a D. A função implementa exatamente o padrão de observabilidade sanitizada descrito na Seção 5: não envia buffers Base64 de documentos, fotos ou textos pessoais para ferramentas externas de tracing, gravando apenas identificadores opacos (`documentHash`), métricas volumétricas/contábeis (`pageCount`, `tokenUsage`, `latencyMs`, `auditoriaValida`) e o custo em USD segundo a fórmula $\\frac{P \\cdot T_{\\text{pág}} \\cdot C_{\\text{in}} + T_{\\text{out}} \\cdot C_{\\text{out}}}{10^6}$. A alternativa A contradiz o conceito de hash criptográfico e custo positivo; a B lê incorretamente o divisor `1_000_000`; e a C descreve um tipo inválido para `pageCount`.",
-      "chapterAnchor": "cap-08-aplicacoes-praticas-multimodais#arquitetura-producao-files-api-lgpd-custos",
+      "correctOptionIndex": 0,
+      "explanation": "Dados clínicos são dados pessoais sensíveis na LGPD. Registrar apenas hashes e metadados sanitizados em logs, com TTL curto no armazenamento temporário, reduz drasticamente a superfície de exposição.",
+      "chapterAnchor": "laboratorio-de-engenharia-analise-documental-multimodal-e-triagem-estruturada-de-agendamento",
       "officialDocUrl": "https://ai.google.dev/gemini-api/docs/document-processing",
-      "officialDocLabel": "Google Gemini – Document Processing (PDF & Vision OCR)"
+      "officialDocLabel": "Google Gemini — Files API & Data Lifecycle"
     }
   ]
 }

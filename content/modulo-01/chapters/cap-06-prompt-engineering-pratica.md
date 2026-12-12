@@ -655,6 +655,65 @@ console.log('Tokens Estimados:', sampleTestPrompt.estimatedTokenCount);
 
 ---
 
+## Laboratório de Engenharia: Padrão TOON vs. JSON para Economia de Tokens em Prompts
+
+### Anatomia do Caso
+
+Ao injetar listas estruturadas de registros (catálogos, logs, tabelas de usuários ou resultados de SQL) dentro do contexto de um LLM, o **JSON tradicional** repete os nomes de todas as chaves em cada objeto, além de aspas, vírgulas e chaves (`{`, `}`). Em grandes lotes tabulares, essa sintaxe desperdiça de **$30\%$ a $60\%$ do orçamento de tokens de entrada** — elevando latência, custo e diluição de atenção.
+
+O formato **TOON (*Token-Oriented Object Notation*)** combina a legibilidade hierárquica do YAML com cabeçalhos tabulares declarados uma única vez (`entidade[N]{campo1,campo2,...}:`), eliminando a repetição de chaves em arrays uniformes sem perder determinismo estrutural.
+
+### Código-Chave Comentado
+
+```json
+{
+  "services": [
+    { "id": "srv-01", "name": "auth-api", "latencyMs": 42, "status": "healthy" },
+    { "id": "srv-02", "name": "checkout-api", "latencyMs": 318, "status": "degraded" },
+    { "id": "srv-03", "name": "billing-worker", "latencyMs": 890, "status": "critical" }
+  ]
+}
+```
+
+A mesma carga serializada em **TOON** (redução drástica de pontuação e chaves repetidas):
+
+```text
+services[3]{id,name,latencyMs,status}:
+  srv-01,auth-api,42,healthy
+  srv-02,checkout-api,318,degraded
+  srv-03,billing-worker,890,critical
+```
+
+Conversor minimalista em TypeScript para serializar arrays uniformes em TOON antes de montar o prompt:
+
+```typescript
+export function serializeUniformArrayToToon<T extends Record<string, string | number | boolean>>(
+  entityName: string,
+  rows: T[]
+): string {
+  if (rows.length === 0) return `${entityName}[0]{}:`;
+  const headers = Object.keys(rows[0]);
+  const lines = rows.map((row) =>
+    headers
+      .map((key) => {
+        const val = String(row[key]);
+        // Escapa valores contendo vírgula ou quebra de linha para preservar parse determinístico
+        return /[,\n"]/.test(val) ? `"${val.replace(/"/g, '""')}"` : val;
+      })
+      .join(',')
+  );
+  return `${entityName}[${rows.length}]{${headers.join(',')}}:\n  ${lines.join('\n  ')}`;
+}
+```
+
+### Armadilhas de Produção e Trade-offs
+
+- **Quando TOON vence com folga:** Arrays homogêneos e tabulares injetados no *input* do prompt (dezenas ou centenas de linhas com o mesmo schema). A economia de tokens reduz custo de *prefill* e melhora o foco do modelo.
+- **Quando JSON continua obrigatório:** Para **saídas estruturadas** (*Structured Outputs* com validação estrita por JSON Schema / Zod na API do provedor) ou payloads profundamente aninhados e heterogêneos (árvores irregulares), o JSON ainda oferece garantia gramatical nativa (*constrained decoding*) nos provedores.
+- **Validação de escape:** Valores livres com vírgulas, dois-pontos ou quebras de linha devem ser escapados com aspas na serialização TOON para evitar deslocamento de colunas durante a leitura pelo modelo.
+
+---
+
 ## Resumo Técnico da Sessão 1.6
 
 1. **Prompts são Especificações Formais:** A qualidade do código gerado por um LLM é diretamente proporcional à precisão com que o prompt restringe a distribuição de probabilidade condicional $P(y_t \mid y_{<t}, x)$.

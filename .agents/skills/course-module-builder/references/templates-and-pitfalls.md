@@ -94,16 +94,37 @@ Quando expandir o aplicativo de apenas Módulo 01 para suportar Módulos 02–12
 3. **`src/App.tsx` e IDs globais:** Garantir `chapter.id` (`m02-s01`), `sessionId` (`2.1`) e `question.id` (`m02-s01-q01`) únicos entre módulos para que `study_state/default` e `session_audios` (campo `moduleId`) no Firebase Firestore nunca colidam.
 4. **Painéis de Mídia:** Manter os painéis de Áudio e Vídeo (`SessionAudioPanel` e YouTube iframe) **iniciados fechados por padrão** ao abrir ou trocar de capítulo.
 
-### 3.4 Ambiente Windows, Nuvem Segura & Compilação Android
+### 3.4 Ambiente Windows, Nuvem Segura, Releases (`releases-{id}`) & Compilação Android
 - **PowerShell:** Sempre use `npm.cmd` e `npx.cmd` (a política de execução bloqueia `npm.ps1`/`npx.ps1`). Use `;` em vez de `&&` em scripts PowerShell 5.1.
 - **Segredos (`.env.local`):** Nunca leia, imprima em logs ou faça commit de `.env.local` (sempre formato `CHAVE=valor` sem aspas/vírgulas extras).
 - **Archive.org:** Nunca envie `DELETE` para o bucket do Archive.org IAS3; exclusões ocorrem apenas no documento do Firestore e no cache local.
-- **Android APK (Capacitor 7 + Gradle 9.5.1 + Java 25):**
+- **Isolamento de `base/`:** A pasta `base/` fica em `.gitignore` e serve apenas como referência local de autoria. Nunca importe ou copie arquivos de `base/` para `src/`, `scripts/` ou `public/`.
+- **Bloco Padrão Inline de Laboratório de Engenharia (paridade Web/Android/EPUB):**
+  ```markdown
+  ## Laboratório de Engenharia: Nome do Caso Real
+
+  ### Anatomia do Caso
+  Contexto de produção, problema arquitetural e fluxo de dados.
+
+  ### Código-Chave Comentado
+  <!-- Código limpo, autoral e tipado com tag de linguagem explícita -->
+
+  ### Armadilhas de Produção e Trade-offs
+  - **Risco / Armadilha:** ... → **Mitigação:** ...
+  ```
+- **Android APK Versionado (`releases-{id}` + `releases_notes.md`, Capacitor 7 + Gradle 9.5.1 + Java 25):**
+  1. Atualize `version` em `package.json` e `versionCode` / `versionName` em `android/app/build.gradle`.
+  2. Registre o changelog em `releases_notes.md` sob `## releases-{id}`.
+  3. Compile e publique:
   ```powershell
   npx.cmd tsc --noEmit
   npm.cmd run build
+  npm.cmd run build:kindle
   npx.cmd cap sync android
   $env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
   $env:ANDROID_HOME="C:\Users\Will\AppData\Local\Android\Sdk"
   Push-Location android; .\gradlew.bat assembleDebug; Pop-Location
+  New-Item -ItemType Directory -Force "dist-android\releases-1.1.0" | Out-Null
+  Copy-Item "android\app\build\outputs\apk\debug\app-debug.apk" "dist-android\releases-1.1.0\engenharia-software-ia-releases-1.1.0.apk" -Force
+  Copy-Item "android\app\build\outputs\apk\debug\app-debug.apk" "dist-android\engenharia-software-ia.apk" -Force
   ```

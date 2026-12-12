@@ -626,6 +626,42 @@ Perceba o insight arquitetural: processar 60.000 páginas de PDF custou apenas `
 
 ---
 
+## Laboratório de Engenharia: Análise Documental Multimodal e Triagem Estruturada de Agendamento
+
+### Anatomia do Caso
+
+Dois cenários corporativos de altíssimo ROI combinam multimodalidade e contratos estritos: (1) **Análise Documental (`Doc Analysis`)**, onde contratos, laudos ou pedidos médicos em PDF/imagem são convertidos em metadados auditáveis com score de confiança por campo; e (2) **Agendamento Estruturado (`Medical Appointment`)**, onde o paciente envia foto da guia médica ou áudio e o sistema extrai especialidade, convênio, urgência e janelas disponíveis — escalando automaticamente para revisão humana sempre que qualquer campo crítico ficar abaixo do limiar de confiança.
+
+### Código-Chave Comentado
+
+```typescript
+import { z } from 'zod';
+
+export const ClinicalOrderExtractionSchema = z.object({
+  patientName: z.string().nullable(),
+  specialty: z.string().nullable(),
+  examCodes: z.array(z.string()),
+  urgency: z.enum(['routine', 'priority', 'urgent']),
+  fieldConfidence: z.object({
+    specialty: z.number().min(0).max(1),
+    examCodes: z.number().min(0).max(1),
+  }),
+});
+
+export function requiresHumanReview(doc: z.infer<typeof ClinicalOrderExtractionSchema>): boolean {
+  if (!doc.specialty || doc.examCodes.length === 0) return true;
+  if (doc.urgency === 'urgent') return true;
+  return doc.fieldConfidence.specialty < 0.85 || doc.fieldConfidence.examCodes < 0.85;
+}
+```
+
+### Armadilhas de Produção e Trade-offs
+
+- **Confiar cegamente em extração de guias manuscritas:** Caligrafia médica ou fotos com sombra derrubam a precisão de OCR/visão; o gate determinístico `requiresHumanReview` garante que casos incertos ou `urgent` nunca sejam agendados no escuro.
+- **Minização de dados (LGPD) em documentos clínicos:** Nunca grave o PDF/foto bruta em logs de observabilidade (Langfuse/Datadog); persista apenas o hash do documento, os metadados sanitizados e o resultado da triagem, aplicando expiração curta no storage de arquivos.
+
+---
+
 ## Resumo Técnico e Documentações Oficiais da Sessão
 
 1. **Lab 1 — OCR Inteligente com Invariantes (Seção 1):** Combinar `responseSchema` / `zodTextFormat`, validação `Zod` e auditoria aritmética ($\varepsilon \leq 0{,}02$) substitui parsers frágeis por contratos confiáveis mesmo diante de *layout drift*.

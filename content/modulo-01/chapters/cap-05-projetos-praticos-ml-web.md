@@ -384,6 +384,72 @@ export function startWebMlGameLoop(
 
 ---
 
+## Laboratório de Engenharia: Chrome Built-in AI (WebAI) Multimodal com Controle de `temperature` e `topK`
+
+### Anatomia do Caso
+
+Além de visão computacional clássica (MediaPipe/COCO-SSD), navegadores modernos passaram a expor **LLMs embutidos nativamente no browser** via **Chrome Built-in AI (`LanguageModel` / Prompt API)** executando modelos compactos on-device (como Gemini Nano) sobre WebGPU. Isso permite análise de texto, áudio e imagem **sem custo por token, com latência local e privacidade total** (os dados nunca saem da máquina do usuário), calibrando determinismo diretamente por `temperature` e `topK` dentro dos limites reportados pelo hardware.
+
+### Código-Chave Comentado
+
+```typescript
+interface WebAISessionOptions {
+  systemPrompt: string;
+  temperature: number;
+  topK: number;
+}
+
+export async function createLocalMultimodalSession(opts: WebAISessionOptions) {
+  const lm = (globalThis as unknown as { LanguageModel?: any }).LanguageModel;
+  if (!lm) {
+    throw new Error('Chrome Built-in AI (LanguageModel API) indisponível neste navegador.');
+  }
+
+  // 1. Verifica disponibilidade e limites suportados pelo modelo embarcado
+  const availability = await lm.availability();
+  if (availability === 'unavailable') {
+    throw new Error('Hardware ou perfil do navegador não suporta inferência local.');
+  }
+
+  const params = await lm.params();
+  const safeTemp = Math.min(Math.max(opts.temperature, 0), params.maxTemperature);
+  const safeTopK = Math.min(Math.max(opts.topK, 1), params.maxTopK);
+
+  // 2. Cria sessão stateful com instrução de sistema e hiperparâmetros calibrados
+  const session = await lm.create({
+    initialPrompts: [{ role: 'system', content: opts.systemPrompt }],
+    temperature: safeTemp,
+    topK: safeTopK,
+  });
+
+  return {
+    async analyzeImageAndPrompt(imageBlob: Blob, question: string): Promise<string> {
+      // Entrada multimodal nativa (imagem + texto) processada 100% on-device
+      return session.prompt([
+        {
+          role: 'user',
+          content: [
+            { type: 'text', value: question },
+            { type: 'image', value: imageBlob },
+          ],
+        },
+      ]);
+    },
+    destroy() {
+      session.destroy(); // libera VRAM/RAM alocada pela sessão local
+    },
+  };
+}
+```
+
+### Armadilhas de Produção e Trade-offs
+
+- **Capacidade heterogênea no cliente:** Nem todo dispositivo possui GPU ou espaço em disco para baixar o modelo embarcado. Implemente sempre **Progressive Enhancement**: verifique `availability()` e faça fallback transparente para uma API remota quando `unavailable`.
+- **Vazamento de sessão na memória:** Cada sessão `LanguageModel` retém contexto e buffers de atenção em memória; sempre invoque `session.destroy()` ao desmontar o componente ou reiniciar o fluxo.
+- **Janela de contexto reduzida:** Modelos on-device possuem janelas bem menores que modelos de nuvem; use-os para classificação rápida, extração local, resumos curtos e triagem multimodal, reservando raciocínio longo para o back-end.
+
+---
+
 ## Resumo Técnico e Documentações Oficiais da Sessão
 
 * **Google MediaPipe Solutions for Web:** [https://ai.google.dev/edge/mediapipe/solutions/guide](https://ai.google.dev/edge/mediapipe/solutions/guide) (*Visão geral das tarefas de Visão, Texto e Áudio para Web/JS*).

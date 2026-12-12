@@ -557,6 +557,70 @@ Com essa abstração, qualquer endpoint da sua aplicação invoca `router.comple
 ---
 
 <a id="resumo-tecnico-e-documentacoes-oficiais-da-sessao"></a>
+## Laboratório de Engenharia: Smart Model Router Gateway Multi-Provedor
+
+### Anatomia do Caso
+
+Em produção, enviar 100% das requisições para o modelo mais caro (ex.: `claude-3-7-sonnet` ou `gpt-4o`) destrói a margem bruta do produto; por outro lado, usar apenas um modelo econômico degrada tarefas complexas de código ou síntese regulatória. O padrão **Smart Model Router Gateway** centraliza uma camada HTTP de roteamento inteligente que classifica a complexidade/criticidade da requisição, seleciona dinamicamente o *tier* adequado (`fast-cheap`, `balanced`, `reasoning`) e executa **fallback automático entre provedores distintos** quando ocorre `HTTP 429` ou `503`.
+
+### Código-Chave Comentado
+
+```typescript
+export type TaskComplexity = 'simple-triage' | 'standard-chat' | 'deep-reasoning';
+
+interface RoutePolicy {
+  primary: { provider: 'openai' | 'anthropic' | 'gemini'; model: string };
+  fallback: { provider: 'openai' | 'anthropic' | 'gemini'; model: string };
+  maxLatencyMs: number;
+}
+
+const ROUTING_TABLE: Record<TaskComplexity, RoutePolicy> = {
+  'simple-triage': {
+    primary: { provider: 'gemini', model: 'gemini-2.5-flash' },
+    fallback: { provider: 'openai', model: 'gpt-4o-mini' },
+    maxLatencyMs: 2500,
+  },
+  'standard-chat': {
+    primary: { provider: 'openai', model: 'gpt-4o' },
+    fallback: { provider: 'anthropic', model: 'claude-3-7-sonnet-20250219' },
+    maxLatencyMs: 6000,
+  },
+  'deep-reasoning': {
+    primary: { provider: 'anthropic', model: 'claude-3-7-sonnet-20250219' },
+    fallback: { provider: 'openai', model: 'o3-mini' },
+    maxLatencyMs: 20000,
+  },
+};
+
+export async function routeWithFallback<T>(
+  complexity: TaskComplexity,
+  executor: (target: RoutePolicy['primary'], signal: AbortSignal) => Promise<T>
+): Promise<{ result: T; usedProvider: string; fallbackTriggered: boolean }> {
+  const policy = ROUTING_TABLE[complexity];
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), policy.maxLatencyMs);
+
+  try {
+    const result = await executor(policy.primary, controller.signal);
+    return { result, usedProvider: `${policy.primary.provider}:${policy.primary.model}`, fallbackTriggered: false };
+  } catch {
+    // Falha transitória, timeout ou 429 no primário -> aciona provedor secundário isolado
+    const fallbackController = new AbortController();
+    const result = await executor(policy.fallback, fallbackController.signal);
+    return { result, usedProvider: `${policy.fallback.provider}:${policy.fallback.model}`, fallbackTriggered: true };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+```
+
+### Armadilhas de Produção e Trade-offs
+
+- **Não fazer fallback em erros `400 Bad Request`:** Se o payload está malformado ou viola política de conteúdo, enviar o mesmo request para o segundo provedor apenas duplica latência e logs de erro. Acione fallback apenas em `408`, `429`, `5xx` ou timeout de `AbortController`.
+- **Diferença de comportamento entre provedores no fallback:** Prompts otimizados para XML no Claude podem se comportar de forma levemente distinta no GPT/Gemini; valide sempre a saída com um contrato Zod comum na saída do gateway.
+
+---
+
 ## Resumo Técnico e Documentações Oficiais da Sessão
 
 - **OpenAI (`openai`):** A **Responses API** (`client.responses.create`) complementa `chat.completions.create` com estado opcional e ferramentas integradas; modelos `o1`/`o3-mini` consomem *reasoning tokens* faturados como saída; `client.batches.create` (`completion_window: '24h'`) economiza `50%`; e a **Realtime API** usa **WebRTC** (browsers) ou **WebSockets** (servidores).

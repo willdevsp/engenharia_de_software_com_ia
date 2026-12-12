@@ -558,6 +558,47 @@ No painel do Langfuse ou LangSmith, uma requisição com falha no provedor prim�
 
 ---
 
+## Laboratório de Engenharia: RAG com Banco de Grafos (Domínio Acadêmico) e Resiliência de Recuperação
+
+### Anatomia do Caso
+
+Em um assistente acadêmico para alunos (consultando ementas, pré-requisitos, professores e projetos de disciplinas), a busca vetorial pura frequentemente retorna um parágrafo isolado sobre uma disciplina sem trazer os pré-requisitos obrigatórios ligados a ela. Ao combinar **Neo4j** (nós `Course`, `Topic`, `Prerequisite`) com um pipeline LCEL protegido por **fallback de recuperação**, o sistema primeiro tenta o *GraphRAG* completo e, caso o banco de grafos sofra timeout, degrada graciosamente para um índice vetorial em cache sem derrubar a conversa do aluno.
+
+### Código-Chave Comentado
+
+```typescript
+interface StudentContextChunk {
+  courseCode: string;
+  content: string;
+  prerequisites: string[];
+  source: 'neo4j-graphrag' | 'vector-cache-fallback';
+}
+
+export async function retrieveAcademicContextWithFallback(
+  query: string,
+  fetchFromNeo4j: (q: string) => Promise<StudentContextChunk[]>,
+  fetchFromVectorCache: (q: string) => Promise<StudentContextChunk[]>
+): Promise<StudentContextChunk[]> {
+  try {
+    const graphResults = await Promise.race([
+      fetchFromNeo4j(query),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('neo4j_timeout')), 1800)),
+    ]);
+    if (graphResults.length > 0) return graphResults;
+  } catch (err) {
+    console.warn('[RAG Fallback] Neo4j indisponível ou lento, degradando para cache vetorial:', err);
+  }
+  return fetchFromVectorCache(query);
+}
+```
+
+### Armadilhas de Produção e Trade-offs
+
+- **Timeouts explícitos no recuperador:** Em RAG de produção, um banco vetorial ou de grafos travado segura toda a requisição HTTP antes mesmo do LLM ser chamado. Um `Promise.race` com orçamento curto (ex.: `1.5s–2s`) protege o SLA p95.
+- **Rastreabilidade da fonte degradada:** Propague o campo `source` (`neo4j-graphrag` vs. `vector-cache-fallback`) nos spans do Langfuse/OpenTelemetry para detectar degradação silenciosa de qualidade.
+
+---
+
 ## Resumo Técnico e Documentações Oficiais da Sessão
 
 1. **LCEL (`Runnable`):** Composição declarativa via `.pipe()`, `RunnableSequence`, `RunnableParallel`, `RunnablePassthrough.assign()` e `RunnableLambda`, com *streaming* e cancelamento (`AbortSignal`) nativos.

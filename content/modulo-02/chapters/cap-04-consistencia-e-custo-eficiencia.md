@@ -528,6 +528,55 @@ main().catch(console.error);
 
 ---
 
+## Laboratório de Engenharia: Roteamento por Custo-Benefício (Model Tiering) com Métrica de Economia Real
+
+### Anatomia do Caso
+
+O **Smart Model Router** também é uma das alavancas mais poderosas de **Tokenomics**: em aplicações reais de suporte ou classificação, de $65\%$ a $80\%$ das mensagens são rotineiras (FAQ, extração simples, triagem de intenção) e podem ser atendidas por modelos *light* ($10\times\text{–}20\times$ mais baratos) com qualidade estatisticamente indistinguível de modelos *frontier*. Apenas os $20\%\text{–}35\%$ restantes sobem para o *tier* avançado.
+
+### Código-Chave Comentado
+
+```typescript
+interface TierPricingPer1M {
+  inputUsd: number;
+  outputUsd: number;
+}
+
+const TIERS: Record<'economy' | 'frontier', TierPricingPer1M> = {
+  economy: { inputUsd: 0.15, outputUsd: 0.60 },
+  frontier: { inputUsd: 3.00, outputUsd: 15.00 },
+};
+
+export function estimateTieringSavings(params: {
+  monthlyRequests: number;
+  avgInputTokens: number;
+  avgOutputTokens: number;
+  economyShare: number; // ex.: 0.75 (75% roteado para modelo economy)
+}) {
+  const calcCost = (tier: TierPricingPer1M, count: number) =>
+    count * ((params.avgInputTokens * tier.inputUsd + params.avgOutputTokens * tier.outputUsd) / 1_000_000);
+
+  const baselineAllFrontier = calcCost(TIERS.frontier, params.monthlyRequests);
+  const tieredCost =
+    calcCost(TIERS.economy, params.monthlyRequests * params.economyShare) +
+    calcCost(TIERS.frontier, params.monthlyRequests * (1 - params.economyShare));
+
+  const savingsPct = ((baselineAllFrontier - tieredCost) / baselineAllFrontier) * 100;
+  return {
+    baselineUsd: Number(baselineAllFrontier.toFixed(2)),
+    tieredUsd: Number(tieredCost.toFixed(2)),
+    savingsPct: Number(savingsPct.toFixed(1)),
+  };
+}
+```
+
+### Armadilhas de Produção e Trade-offs
+
+- **Roteador caro demais anula o ganho:** Nunca use um modelo *frontier* para decidir se o request deve ir para um modelo *economy*. O classificador de roteamento precisa ser determinístico (regras de tamanho/rota), baseado em embeddings ou um modelo ultraleve de sub-100ms.
+- **Monitorar taxa de escalonamento (*escalation rate*):** Se um request atendido pelo *tier* econômico falhar na validação de schema ou receber baixa confiança, escale automaticamente para o *frontier* e monitore essa taxa para calibrar o limiar.
+
+---
+
 ## Resumo Técnico e Documentações Oficiais da Sessão
 
 1. **Assimetria Output vs. Input e Batch APIs:** Tokens de saída custam de $3\times$ a $5\times$ mais devido ao gargalo de largura de banda de memória (*KV-cache bandwidth bottleneck*) na decodificação autorregressiva. Projete schemas JSON enxutos e desloque cargas não-síncronas para **Batch APIs** com $50\%$ de desconto via `.jsonl`.

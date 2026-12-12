@@ -154,3 +154,11 @@
 * **Documentações Oficiais e Seções Específicas:**
   * [Google Gemini Document Processing (PDF & Vision OCR)](https://ai.google.dev/gemini-api/docs/document-processing) – *Seção: Structured data extraction from PDFs and tables*.
   * [Anthropic Claude – PDF Support](https://docs.anthropic.com/en/docs/build-with-claude/pdf-support) – *Análise visual e textual combinada de páginas PDF*.
+
+
+---
+
+## Cases, Laboratórios e Lives de Referência
+
+- **Laboratórios Práticos do Módulo:** Smart Model Router Gateway (`01-smart-model-router-gateway`), introdução prática a LangChain (`02-langchain-intro`), agendamento médico com saídas estruturadas (`03-medical-appointment`), extração de destaques musicais (`04-song-highlights`), Safeguard contra Prompt Injection (`05-safeguard-prompt-injection`), RAG com Neo4j para domínio de estudantes (`06-rag-neo4j-students`) e análise multimodal de documentos (`07-doc-analysis`).
+- **Live Correlata:** *Guardinha Probabilístico pré-LLM* (2026-10-22 — camada determinística sobre probabilidades de `jailbreak`, `spam`, `escopo` e `intenção` executada antes de acionar o LLM principal).

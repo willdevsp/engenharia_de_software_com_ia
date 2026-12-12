@@ -483,6 +483,44 @@
       "chapterAnchor": "cap-09-rag-embeddings-busca-semantica#embeddings-espacos-vetoriais",
       "officialDocUrl": "https://platform.openai.com/docs/guides/embeddings",
       "officialDocLabel": "OpenAI Embeddings Guide – Reducing Embedding Dimensions"
+    },
+    {
+      "id": "m01-s09-q26",
+      "sessionId": "1.9",
+      "subtopicTag": "PostgreSQL com pgvector: Operadores (<=>, <->, <#>) e Indexação HNSW vs. IVFFlat",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Quando um arquiteto de IA deve preferir Neo4j Vector Index (GraphRAG) em vez de PostgreSQL + pgvector puro?",
+      "options": [
+        "Quando a resposta depende de combinar busca semântica inicial com travessia multi-hop de relacionamentos explícitos entre entidades (ex.: dependências de microsserviços ou documentos referenciados).",
+        "Sempre que houver menos de 100 documentos estáticos sem relações entre si.",
+        "Apenas quando o modelo de embeddings gerar vetores com exatamente 1536 dimensões.",
+        "Quando a aplicação não pode utilizar similaridade de cosseno."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "PostgreSQL + pgvector é excelente para filtros relacionais/tabulares (tenant_id, status) + busca vetorial. Neo4j Vector Index agrega valor decisivo quando a mesma consulta precisa atravessar arestas do grafo após recuperar os nós semanticamente próximos.",
+      "chapterAnchor": "laboratorio-de-engenharia-embeddings-e-rag-hibrido-com-banco-de-grafos-neo4j-vector-index",
+      "officialDocUrl": "https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/",
+      "officialDocLabel": "Neo4j Docs — Vector Indexes"
+    },
+    {
+      "id": "m01-s09-q27",
+      "sessionId": "1.9",
+      "subtopicTag": "Projeto Prático Ponta a Ponta: Pipeline de Ingestão e Consulta RAG em Node.js + Docker + pgvector",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Em uma query Cypher que combina db.index.vector.queryNodes com expansão de vizinhança no grafo, qual cuidado evita estourar a janela de contexto do LLM?",
+      "options": [
+        "Aplicar threshold mínimo de cosineScore, limitar a profundidade da travessia (1 ou 2 saltos em vez de -[*]-> ilimitado) e restringir a quantidade de resultados.",
+        "Remover a cláusula WHERE score >= 0.72 para garantir que todos os nós do banco sejam retornados.",
+        "Trocar OPTIONAL MATCH por um produto cartesiano entre todos os documentos.",
+        "Aumentar a temperatura do gerador para 1.5 para compensar o excesso de contexto."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Travessias sem limite de profundidade podem causar explosão combinatória do subgrafo e inundar o prompt com ruído. Limitar saltos (1–2 hops), aplicar corte de similaridade e definir top-k mantém o contexto enxuto e preciso.",
+      "chapterAnchor": "laboratorio-de-engenharia-embeddings-e-rag-hibrido-com-banco-de-grafos-neo4j-vector-index",
+      "officialDocUrl": "https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/",
+      "officialDocLabel": "Neo4j Docs — Querying Vector Indexes"
     }
   ]
 }

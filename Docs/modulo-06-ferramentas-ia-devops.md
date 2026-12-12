@@ -208,3 +208,10 @@
   * **12.3. Implementação de Guardrails e Políticas de Segurança:** Validação OPA, sanitização de comandos, RBAC e *Approval Gates*.
   * **12.4. Testes de Validação e Simulação de Cenários Reais:** Simulação de incidentes reais (`OOMKilled`, deploy com bug `5xx`, PR com falha de segurança e explosão de custo) para comprovar a atuação do agente.
   * **12.5 & 12.6. Apresentação, Análise de Viabilidade, ROI e Melhores Práticas:** Cálculo do ganho de produtividade da engenharia, redução de MTTR/MTTD e custos de operação da plataforma de IA.
+
+
+---
+
+## Cases, Laboratórios e Lives de Referência
+
+- **Case Contínuo do Módulo — `Nexus AI-Ops` (12 Laboratórios Python + 17 decks de slides):** Trilha completa de engenharia agêntica com CrewAI, Groq/Ollama, Prometheus, Jaeger, Grafana, Trivy, OPA, Kubernetes, Terraform, LocalStack e Streamlit — evoluindo de IA consultiva (`modulo1_foundation.py`), IaC Copilot com OPA (`modulo2_iac_copilot.py`), Kubernetes AI-Ops (`modulo3_k8s_ops.py`), Troubleshooting ReAct (`modulo4_troubleshooting.py`), AIOps Preditivo com PromQL (`modulo5_aiops.py`), ChatOps HITL (`modulo6_chatops.py`), DevSecOps com Trivy (`modulo7_devsecops.py`), CI/CD Copilot (`modulo8_cicd.py`), FinOps de recursos zumbis (`modulo9_finops.py`), RAG de Runbooks (`modulo10_remediation.py`), Guardrails dry-run (`modulo11_guardrails.py`) até a orquestração hierárquica multidomínio (`modulo12_projeto_final.py`).

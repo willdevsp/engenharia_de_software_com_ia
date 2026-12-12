@@ -1,0 +1,588 @@
+{
+  "sessionId": "3.4",
+  "moduleId": 3,
+  "title": "Prova da Sessão 3.4 — MCP em JavaScript e TypeScript",
+  "questions": [
+    {
+      "id": "m03-s04-q01",
+      "sessionId": "3.4",
+      "subtopicTag": "Setup Moderno com @modelcontextprotocol/sdk e Validação Semântica Zod",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Ao configurar um projeto Node.js/TypeScript com o pacote oficial `@modelcontextprotocol/sdk`, qual requisito de sistema de módulos é obrigatório para evitar o erro `ERR_PACKAGE_PATH_NOT_EXPORTED`?",
+      "options": [
+        "Configurar `\"type\": \"commonjs\"` no `package.json` e usar `\"module\": \"ES2015\"` com `\"moduleResolution\": \"classic\"` no `tsconfig.json` para compatibilizar subpaths.",
+        "Empacotar o projeto com Webpack 4 em formato UMD para que o Node.js ignore o campo `exports` do `package.json` da dependência.",
+        "Adotar ECMAScript Modules (ESM) estrito com `\"type\": \"module\"` no `package.json` e `\"module\": \"NodeNext\"` + `\"moduleResolution\": \"NodeNext\"` no `tsconfig.json`, respeitando os *subpath exports* do SDK.",
+        "Utilizar exclusivamente `require('@modelcontextprotocol/sdk')` na raiz sem subpaths, pois o SDK proíbe importações como `/server/mcp.js`."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. O `@modelcontextprotocol/sdk` é distribuído exclusivamente como ESM e expõe suas APIs via *subpath exports* (como `@modelcontextprotocol/sdk/server/mcp.js` e `@modelcontextprotocol/sdk/client/stdio.js`), exigindo `\"type\": \"module\"` no `package.json` e `\"module\": \"NodeNext\"` com `\"moduleResolution\": \"NodeNext\"` no `tsconfig.json`. A alternativa A é falsa porque `commonjs` com `classic` falha imediatamente na resolução de *subpath exports* ESM (`ERR_PACKAGE_PATH_NOT_EXPORTED`). A alternativa B é incorreta pois empacotar em UMD não resolve a semântica ESM nativa esperada pelo Node.js >= 20 para servidores MCP. A alternativa D inverte o funcionamento real do pacote, que justamente requer caminhos granulares de subpath em ESM.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#setup-moderno-sdk-zod",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/server",
+      "officialDocLabel": "MCP Quickstart for Server Developers (Node.js)"
+    },
+    {
+      "id": "m03-s04-q02",
+      "sessionId": "3.4",
+      "subtopicTag": "Setup Moderno com @modelcontextprotocol/sdk e Validação Semântica Zod",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Analise o trecho de configuração e o arquivo fonte TypeScript abaixo. Ao rodar `npm run build && node dist/index.js`, o runtime Node.js falha ao resolver módulos locais ou subpaths do SDK. Qual conjunto de correções resolve o problema segundo o padrão `NodeNext`?",
+      "codeSnippet": "// tsconfig.json\n{\n  \"compilerOptions\": {\n    \"target\": \"ES2022\",\n    \"module\": \"commonjs\",\n    \"moduleResolution\": \"node\",\n    \"rootDir\": \"./src\",\n    \"outDir\": \"./dist\",\n    \"strict\": true\n  }\n}\n\n// src/index.ts\nimport { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';\nimport { ObservabilityService } from './services/observability.service';",
+      "options": [
+        "Alterar a extensão do arquivo físico de `observability.service.ts` para `observability.service.mjs` e manter `\"module\": \"commonjs\"` no `tsconfig.json`.",
+        "Definir `\"module\": \"NodeNext\"` e `\"moduleResolution\": \"NodeNext\"` no `tsconfig.json` (junto a `\"type\": \"module\"` no `package.json`) e alterar a importação relativa para `'./services/observability.service.js'`.",
+        "Mudar o import relativo para `'./services/observability.service.ts'` e habilitar `\"allowImportingTsExtensions\": true` junto com `\"module\": \"commonjs\"`.",
+        "Remover a extensão `.js` de `'@modelcontextprotocol/sdk/server/mcp.js'` e compilar para CommonJS usando `require()`."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. No modo ESM com `\"module\": \"NodeNext\"` e `\"moduleResolution\": \"NodeNext\"`, o `package.json` deve declarar `\"type\": \"module\"` e toda importação relativa no código `.ts` deve referenciar a extensão compilada `.js` (`'./services/observability.service.js'`), permitindo que o `tsc` valide os tipos contra o arquivo `.ts` e emita o especificador válido para o runtime ESM do Node.js. A alternativa A mantém `commonjs`, que incompatibiliza o SDK ESM. A alternativa C falha porque `tsc` não reescreve `.ts` para `.js` no output emitido para `node dist/index.js` e mantém `commonjs`. A alternativa D viola os *subpath exports* explícitos do `@modelcontextprotocol/sdk`.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#setup-moderno-sdk-zod",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/server",
+      "officialDocLabel": "MCP Quickstart for Server Developers (Node.js)"
+    },
+    {
+      "id": "m03-s04-q03",
+      "sessionId": "3.4",
+      "subtopicTag": "Setup Moderno com @modelcontextprotocol/sdk e Validação Semântica Zod",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Em um servidor MCP conectado via `StdioServerTransport`, por que chamadas a `console.log()` causam falha imediata de sessão em clientes como Cursor ou Claude Desktop, e qual canal deve ser utilizado para telemetria local?",
+      "options": [
+        "O fluxo `stdout` (FD `1`) é reservado exclusivamente para quadros JSON-RPC 2.0 delimitados por `\\n`; texto solto em `stdout` corrompe o `JSON.parse()` do Client, devendo todo log ser enviado para `stderr` (FD `2`) via `console.error()`.",
+        "O Node.js redireciona `console.log()` automaticamente para o arquivo `/dev/null` quando o processo filho é iniciado por uma IDE, descartando mensagens importantes de erro.",
+        "O transporte `stdio` utiliza `stderr` (FD `2`) para transmitir pacotes JSON-RPC 2.0 e reserva `stdout` (FD `1`) apenas para logs em texto puro legíveis pelo usuário.",
+        "O método `console.log()` bloqueia o event loop de forma síncrona por mais de 30 segundos em processos Node.js >= 20, disparando timeout no handshake `initialize`."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. No transporte `StdioServerTransport`, o descritor `stdout` (FD `1`) transporta exclusivamente mensagens JSON-RPC 2.0 separadas por quebra de linha (`\\n`); qualquer banner ou `console.log()` quebra a desserialização JSON no MCP Client e encerra a conexão. Por isso, logs operacionais devem ir exclusivamente para `stderr` (FD `2`) via `console.error()` ou logger configurado para esse descritor. A alternativa B é falsa porque `stdout` é lido ativamente pelo Client como canal de protocolo, não enviado a `/dev/null`. A alternativa C inverte exatamente os papéis de `stdout` e `stderr`. A alternativa D é incorreta porque o problema não é bloqueio de 30 segundos, e sim corrupção sintática do fluxo JSON-RPC.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#setup-moderno-sdk-zod",
+      "officialDocUrl": "https://modelcontextprotocol.io/quickstart/server",
+      "officialDocLabel": "MCP Quickstart for Server Developers (Node.js)"
+    },
+    {
+      "id": "m03-s04-q04",
+      "sessionId": "3.4",
+      "subtopicTag": "Setup Moderno com @modelcontextprotocol/sdk e Validação Semântica Zod",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Examine o módulo de bootstrap abaixo. Embora compile sem erros em TypeScript e funcione ao ser executado diretamente no terminal, ele derruba a conexão assim que um Host MCP o inicia por subprocesso `stdio`. Qual é a causa raiz no código?",
+      "codeSnippet": "import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';\nimport { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';\nimport pino from 'pino';\n\nconst logger = pino({ level: 'info' }); // destino padrão: process.stdout (FD 1)\nexport const server = new McpServer({ name: 'observability-mcp', version: '1.0.0' });\n\nexport async function startStdio(): Promise<void> {\n  console.log('Iniciando observability-mcp...');\n  const transport = new StdioServerTransport();\n  await server.connect(transport);\n  logger.info({ transport: 'stdio' }, 'mcp_server_connected');\n}",
+      "options": [
+        "A instância `McpServer` exige que as `capabilities` de ferramentas e recursos sejam passadas manualmente no construtor antes de instanciar o transporte.",
+        "O método `server.connect(transport)` retorna um `EventEmitter` que precisa receber `.start()` explicitamente após o `await`.",
+        "Chamar `new StdioServerTransport()` sem passar `{ port: 6274 }` impede o processo filho de abrir o socket IPC local.",
+        "Tanto `console.log(...)` quanto o `logger` Pino com destino padrão escrevem no descritor `stdout` (FD `1`), poluindo o canal JSON-RPC; ambos precisam ser redirecionados para `stderr` (`console.error` / `pino.destination(2)`)."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Tanto `console.log` quanto o destino padrão do Pino escrevem em `process.stdout` (FD `1`), misturando linhas de log com os envelopes JSON-RPC 2.0 de `StdioServerTransport` e quebrando o parser do Client. Substituir `console.log` por `console.error` e configurar o logger estruturado para o descritor `2` (`stderr`) elimina a corrupção. A alternativa A é falsa porque `McpServer` declara `capabilities` automaticamente durante o *handshake* conforme primitivas são registradas. A alternativa B inventa um método `.start()` inexistente após `await server.connect(transport)`. A alternativa C confunde transporte `stdio` (pipes padrão sem porta TCP) com a porta do MCP Inspector.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#setup-moderno-sdk-zod",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q05",
+      "sessionId": "3.4",
+      "subtopicTag": "Setup Moderno com @modelcontextprotocol/sdk e Validação Semântica Zod",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Por que o uso rigoroso de `.describe()`, `.enum()`, `.min()/.max()` e `.default()` nos schemas **Zod** de um servidor MCP é considerado engenharia de prompt em *runtime* com impacto financeiro direto?",
+      "options": [
+        "Porque o `McpServer` compila as strings de `.describe()` em código WebAssembly nativo para executar inferência local sem enviar tokens ao provedor de LLM.",
+        "Porque o `McpServer` converte o schema Zod em JSON Schema no `tools/list`, e o Host injeta essas restrições e exemplos no contexto do LLM; reduzir ambiguidade empurra $p_{\\text{erro}} \\to 0$ e corta o custo esperado de retentativa $\\mathbb{E}[C_{\\text{retry}}] = p_{\\text{erro}} \\cdot (C_{\\text{input\\_schema}} + C_{\\text{output\\_toolcall}})$.",
+        "Porque a biblioteca Zod intercepta a resposta do provedor OpenAI/Anthropic na camada HTTP e aplica desconto automático de 50% na fatura caso `.describe()` esteja preenchido.",
+        "Porque parâmetros sem `.describe()` são removidos pelo `StdioServerTransport` durante a serialização JSON-RPC, impedindo que qualquer argumento chegue ao handler."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. No MCP, o schema Zod não fica restrito ao servidor: o `McpServer` o serializa como JSON Schema na resposta de `tools/list`, e o Host coloca essas descrições, enums e limites diretamente no prompt do modelo. Ao restringir valores ambíguos (ex.: `\"prod\" | \"staging\" | \"dev\"`) e fornecer exemplos canônicos em `.describe()`, reduz-se a probabilidade de erro na primeira tentativa ($p_{\\text{erro}}$) e, consequentemente, o custo esperado de turnos extras $\\mathbb{E}[C_{\\text{retry}}]$. A alternativa A é falsa pois `.describe()` não gera WebAssembly nem substitui a inferência do LLM. A alternativa C é absurda quanto a descontos de faturamento pelo Zod. A alternativa D é falsa porque campos sem `.describe()` ainda são serializados no JSON Schema, apenas com maior chance de alucinação de formato pelo modelo.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#setup-moderno-sdk-zod",
+      "officialDocUrl": "https://zod.dev/?id=describe",
+      "officialDocLabel": "Zod Official Documentation"
+    },
+    {
+      "id": "m03-s04-q06",
+      "sessionId": "3.4",
+      "subtopicTag": "Setup Moderno com @modelcontextprotocol/sdk e Validação Semântica Zod",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Uma equipe detectou alto índice de falhas `InvalidParams` e chamadas repetidas do agente ao consultar métricas por serviço e janela temporal usando `{ s: z.string(), env: z.string().optional(), limit: z.number().optional() }`. Qual refatoração de schema Zod segue as boas práticas de produção para eliminar alucinação de argumentos?",
+      "options": [
+        "Trocar todos os campos para `z.any()` e realizar *parsing* heurístico em linguagem natural dentro do handler para que nenhuma chamada seja rejeitada na borda.",
+        "Remover os nomes legíveis dos campos e numerar as chaves (`p1`, `p2`, `p3`) no JSON Schema para economizar tokens no `tools/list`.",
+        "Adotar identificadores semânticos e restrições explícitas: `service` com `z.string().regex(/^[a-z0-9-]+$/).describe('Slug canônico em kebab-case (ex.: \"checkout-api\")')`, `env` com `z.enum(['prod', 'staging', 'dev']).default('prod')` e `windowMinutes` com `z.number().int().min(5).max(1440).default(60)`.",
+        "Mover as regras de formato para comentários `//` em TypeScript acima da constante do schema, pois o `McpServer` extrai comentários de código-fonte para o JSON Schema."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Nomes autoexplicativos (`service`, `env`, `windowMinutes`), `z.enum(...)` eliminando variações como `\"production\"`/`\"prd\"`, regex de formato `kebab-case`, inteiros delimitados (`min(5).max(1440)`), `.default()` seguros e `.describe()` com exemplos canônicos fornecem ao LLM exatamente o contrato necessário no `tools/list`, reduzindo retries caros. A alternativa A transfere ambiguidade para dentro do código e mantém o modelo gerando lixo sem feedback de schema. A alternativa B destrói a semântica para o LLM e aumenta erros de mapeamento. A alternativa D é falsa porque comentários TypeScript são apagados na compilação para JavaScript e jamais chegam ao JSON Schema em runtime.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#setup-moderno-sdk-zod",
+      "officialDocUrl": "https://zod.dev/?id=describe",
+      "officialDocLabel": "Zod Official Documentation"
+    },
+    {
+      "id": "m03-s04-q07",
+      "sessionId": "3.4",
+      "subtopicTag": "Registrando Tools, ResourceTemplates e Prompts no McpServer",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "No `McpServer` do `@modelcontextprotocol/sdk`, qual é a diferença prática entre `server.registerTool()` e `server.tool()`, e quais tipos de blocos o array `content` de `CallToolResult` suporta oficialmente?",
+      "options": [
+        "`server.registerTool()` aceita um objeto de configuração rico com `title`, `description`, `inputSchema` e `annotations` (`readOnlyHint`, `idempotentHint`), enquanto `server.tool()` funciona como *shorthand* compacto; ambos retornam `content` com blocos `text`, `image` (base64 + `mimeType`) ou `resource` embarcado.",
+        "`server.tool()` só funciona em servidores `StreamableHTTPServerTransport`, enquanto `server.registerTool()` é exclusivo para `StdioServerTransport`.",
+        "O array `content` de `CallToolResult` aceita apenas strings cruas em `text` e rejeita imagens em base64 ou recursos embarcados por restrição do JSON-RPC 2.0.",
+        "`server.registerTool()` registra ferramentas controladas exclusivamente pelo usuário via slash command, ao passo que `server.tool()` registra ferramentas invocadas pelo LLM."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Como mostra o capítulo, o `McpServer` oferece tanto `server.registerTool()` — que expõe metadados explícitos como `title` e `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`) — quanto o *alias* curto `server.tool()` popularizado no Quickstart para ferramentas simples. O retorno oficial (`CallToolResult`) transporta um array `content` com blocos tipados `text`, `image` (base64 + `mimeType`) ou `resource` embarcado. A alternativa B é falsa porque o registro de ferramentas no `McpServer` é agnóstico ao transporte. A alternativa C ignora os blocos `image` e `resource` suportados pela especificação. A alternativa D confunde Tools (controladas pelo modelo) com Prompts (controlados pelo usuário).",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#registrando-tools-resources-prompts",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q08",
+      "sessionId": "3.4",
+      "subtopicTag": "Registrando Tools, ResourceTemplates e Prompts no McpServer",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Analise a função de registro de ferramentas abaixo usando `@modelcontextprotocol/sdk`. Qual comportamento está corretamente implementado no contrato de `consultar_latencia_servico` e `listar_ambientes_ativos`?",
+      "codeSnippet": "server.registerTool(\n  'consultar_latencia_servico',\n  {\n    title: 'Consultar Latência P50/P95/P99',\n    description: 'Retorna percentis de latência (ms), erro 5xx (%) e throughput (req/min).',\n    inputSchema: {\n      service: z.string().min(2).describe('Slug do microsserviço (ex.: \"checkout-api\").'),\n      env: z.enum(['prod', 'staging']).default('prod').describe('Ambiente (\"prod\" ou \"staging\").'),\n      windowMinutes: z.number().int().min(5).max(1440).default(30).describe('Janela em minutos (5–1440).'),\n    },\n    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },\n  },\n  async ({ service: svcName, env, windowMinutes }) => ({\n    content: [{ type: 'text', text: JSON.stringify(await service.getLatencySnapshot(env, svcName, windowMinutes)) }],\n  })\n);\n\nserver.tool('listar_ambientes_ativos', 'Lista os ambientes monitorados.', {}, async () => ({\n  content: [{ type: 'text', text: JSON.stringify(['prod', 'staging']) }],\n}));",
+      "options": [
+        "O código falhará em runtime porque `inputSchema` em `registerTool` não pode receber um objeto literal de campos Zod, exigindo obrigatoriamente `z.object(...)` ou JSON Schema manual.",
+        "O shorthand `server.tool` está errado porque ferramentas sem parâmetros devem passar `null` no lugar de `{}` e retornar um array simples `['prod', 'staging']` fora de `content`.",
+        "As `annotations` com `readOnlyHint: true` impedem o LLM de chamar `consultar_latencia_servico` automaticamente, convertendo-a em um `Prompt` disparado apenas por slash command.",
+        "O código declara corretamente metadados de segurança operacional (`readOnlyHint`, `destructiveHint: false`, `idempotentHint`), aplica validação e valores default em Zod via `inputSchema`, desestrutura os argumentos validados no handler e devolve blocos `{ type: 'text', text }` dentro de `content` nas duas assinaturas."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. No `McpServer`, `registerTool` aceita o mapa plano de campos Zod em `inputSchema`, expõe `annotations` semânticas para sinalizar ao Host que a consulta é segura/somente leitura/idempotente, injeta os argumentos já validados e com `default` aplicados (`env: 'prod'`, `windowMinutes: 30`) no handler assíncrono e devolve `{ content: [{ type: 'text', text: ... }] }`, assim como o shorthand `server.tool(..., {}, handler)`. A alternativa A é falsa porque o SDK aceita diretamente o shape `{ campo: z.Schema }` no `inputSchema`. A alternativa B é falsa pois `{}` representa ausência de parâmetros e o retorno de uma tool MCP sempre exige `{ content: [...] }`. A alternativa C interpreta mal `annotations`, que são dicas de governança/UX para o Host, não conversão em Prompt.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#registrando-tools-resources-prompts",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q09",
+      "sessionId": "3.4",
+      "subtopicTag": "Registrando Tools, ResourceTemplates e Prompts no McpServer",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Ao modelar recursos dinâmicos com `new ResourceTemplate('faturas://{invoiceId}', { list, complete })` para uma tabela corporativa com 8 milhões de faturas, qual decisão arquitetural evita colapso de memória e latência durante `resources/list` mantendo boa ergonomia no Host?",
+      "options": [
+        "Implementar `list` retornando todas as 8 milhões de URIs em memória de uma vez, pois a especificação MCP proíbe templates sem listagem integral.",
+        "Substituir o `ResourceTemplate` por 8 milhões de chamadas sequenciais a `server.registerResource()` durante o boot do processo Node.js.",
+        "Configurar `{ list: undefined }` no `ResourceTemplate` para não enumerar o banco inteiro durante `resources/list`, reservando `list` apenas para coleções finitas e utilizando o mapa `complete` (ex.: autocomplete de prefixo) para auxiliar o Host via `completion/complete`.",
+        "Transferir toda a tabela de faturas em base64 dentro da descrição de um `server.prompt()` no handshake `initialize`."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Como destacado no capítulo, quando um template RFC 6570 representa milhões de registros (como `faturas://{invoiceId}`), deve-se passar `{ list: undefined }` no `ResourceTemplate` para impedir que o servidor tente enumerar o banco inteiro a cada `resources/list`, usando `complete` para fornecer sugestões sob demanda via `completion/complete`. A alternativa A causaria OOM e envelopes JSON-RPC gigantescos. A alternativa B travaria a inicialização do servidor e tornaria `resources/list` inutilizável. A alternativa D violaria limites de contexto e misturaria dados massivos com metadados de Prompt.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#registrando-tools-resources-prompts",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q10",
+      "sessionId": "3.4",
+      "subtopicTag": "Registrando Tools, ResourceTemplates e Prompts no McpServer",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise o registro do recurso dinâmico abaixo com `ResourceTemplate`. O que ocorre quando um cliente MCP solicita `completion/complete` para o parâmetro `env` com prefixo `'st'` e, em seguida, executa `resources/read` para `'projeto://staging/logs/checkout-api'`?",
+      "codeSnippet": "server.registerResource(\n  'logs-recentes-servico',\n  new ResourceTemplate('projeto://{env}/logs/{service}', {\n    list: async () => ({\n      resources: (await service.listKnownLogStreams()).map((s) => ({\n        uri: `projeto://${s.env}/logs/${s.service}`,\n        name: `Logs ${s.env}/${s.service}`,\n        mimeType: 'text/plain',\n      })),\n    }),\n    complete: {\n      env: async (prefix) => ['prod', 'staging'].filter((e) => e.startsWith(prefix)),\n      service: async (prefix) => service.searchServiceNames(prefix),\n    },\n  }),\n  { title: 'Logs Recentes do Serviço', description: 'Últimas 100 linhas estruturadas.', mimeType: 'text/plain' },\n  async (uri, { env, service: svc }) => {\n    const lines = await service.tailLogs(String(env), String(svc), 100);\n    return { contents: [{ uri: uri.href, mimeType: 'text/plain', text: lines.join('\\n') }] };\n  }\n);",
+      "options": [
+        "O método `complete.env` retorna `['prod', 'staging']` ignorando o prefixo, e o handler de leitura recebe apenas a string bruta da URI sem extrair `env` e `service`.",
+        "O `complete.env` devolve `['staging']` para o autocomplete do Host; na leitura, o SDK faz o match RFC 6570 da URI, entrega `env = 'staging'` e `svc = 'checkout-api'` tipados no segundo argumento do handler e devolve `contents` com `uri: uri.href` e `mimeType: 'text/plain'`.",
+        "O registro falha na compilação porque `ResourceTemplate` não aceita mais de uma variável entre chaves (`{env}` e `{service}`) na mesma URI.",
+        "Ao chamar `resources/read`, o SDK executa primeiro `list()` obrigatoriamente e falha caso a URI não esteja presente na lista pré-computada."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. A função `complete.env('st')` filtra `['prod', 'staging']` retornando `['staging']` para o fluxo `completion/complete` do Host; ao receber `resources/read` com `'projeto://staging/logs/checkout-api'`, o `ResourceTemplate` extrai automaticamente as variáveis RFC 6570 (`{ env, service }`) e as entrega ao handler, que consulta `service.tailLogs` e retorna `{ contents: [{ uri: uri.href, mimeType: 'text/plain', text }] }`. A alternativa A erra ao ignorar o filtro `startsWith(prefix)` e a extração automática de variáveis pelo SDK. A alternativa C inventa uma restrição falsa sobre múltiplas variáveis RFC 6570. A alternativa D é falsa porque `resources/read` faz o match direto pelo template sem depender da execução prévia de `list()`.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#registrando-tools-resources-prompts",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q11",
+      "sessionId": "3.4",
+      "subtopicTag": "Registrando Tools, ResourceTemplates e Prompts no McpServer",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Qual papel a primitiva **Prompts** (`server.prompt()`) desempenha dentro de um servidor MCP em TypeScript, e qual estrutura ela deve retornar ao cliente?",
+      "options": [
+        "Define roteiros reutilizáveis e parametrizados (como *slash commands* `/diagnostico_incidente`) controlados pelo usuário no Host, retornando um array `messages` com papéis `user`/`assistant` e blocos `text` ou `resource`.",
+        "Executa comandos de shell diretamente no sistema operacional do usuário sem aprovação do Host sempre que o LLM gerar um texto contendo `/`.",
+        "Substitui a necessidade de registrar `Tools` e `Resources`, pois tudo que retorna de `server.prompt()` é gravado automaticamente no banco de dados de produção.",
+        "Serve apenas para armazenar chaves de API e tokens OAuth 2.1 que serão lidos pelo `StdioClientTransport` durante o handshake."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. No modelo de primitivas do MCP, `Prompts` são controlados pelo usuário (expostos como *slash commands* ou menus no Host) e parametrizados com Zod via `server.prompt()`, devolvendo um objeto com `messages` contendo `role` (`'user'` ou `'assistant'`) e conteúdo `text` ou `resource`. A alternativa B é falsa porque Prompts não executam shell nem ações sozinhos, apenas montam mensagens estruturadas para o contexto da conversa. A alternativa C é falsa porque Tools executam ações e Resources fornecem dados somente leitura, papéis complementares aos Prompts. A alternativa D confunde geração de mensagens de workflow com gerenciamento de credenciais.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#registrando-tools-resources-prompts",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q12",
+      "sessionId": "3.4",
+      "subtopicTag": "Registrando Tools, ResourceTemplates e Prompts no McpServer",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Um engenheiro deseja criar o comando `/diagnostico_incidente` no servidor `observability-mcp` para orientar um agente SRE a cruzar latência P95 e logs recentes de um serviço. Qual arquitetura de primitivas respeita fielmente o modelo de controle do MCP?",
+      "options": [
+        "Colocar todo o texto do roteiro SRE dentro de `server.registerTool('diagnostico_incidente')` e executar `tailLogs` dentro de um prompt sem parâmetros.",
+        "Expor apenas um único `Resource` estático contendo instruções genéricas de SRE e impedir o LLM de usar ferramentas parametrizadas.",
+        "Duplicar a lógica de consulta de latência e leitura de logs dentro do handler de `server.prompt()` para que o próprio Prompt faça chamadas de rede antes de devolver `messages`.",
+        "Registrar `consultar_latencia_servico` como **Tool** (controlada pelo modelo), `projeto://{env}/logs/{service}` como **ResourceTemplate** (somente leitura via URI) e `diagnostico_incidente` como **Prompt** (disparado pelo usuário, gerando uma mensagem `user` que referencia exatamente essa Tool e essa URI)."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Essa composição exemplifica exatamente o design do capítulo: o **Prompt** (`server.prompt('diagnostico_incidente', ...)`) é disparado pelo usuário e injeta um roteiro SRE estruturado citando a **Tool** (`consultar_latencia_servico`) para métricas dinâmicas e o **ResourceTemplate** (`projeto://{env}/logs/{service}`) para leitura dos logs, mantendo clara a separação entre controle do usuário, do modelo e da aplicação. A alternativa A mistura um comando de usuário (Prompt) dentro de uma Tool invocada pelo modelo. A alternativa B perde parametrização por ambiente/serviço e bloqueia ações dinâmicas. A alternativa C acopla efeitos de consulta de telemetria dentro de um template de prompt estático, reduzindo flexibilidade para o agente investigar passo a passo.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#registrando-tools-resources-prompts",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q13",
+      "sessionId": "3.4",
+      "subtopicTag": "Semântica de Erros: isError true vs. Erros de Protocolo JSON-RPC",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "No protocolo MCP sobre JSON-RPC 2.0, qual é a diferença estrutural de envelope entre retornar `{ isError: true, content: [...] }` em uma tool e lançar `throw new McpError(...)`?",
+      "options": [
+        "Não existe diferença no JSON-RPC; ambos produzem um campo `error: { code: -32000 }` que o `Client` converte em exceção não tratada.",
+        "Retornar `{ isError: true, content: [...] }` viaja dentro de um envelope JSON-RPC `result` válido entregue ao LLM como `tool_result`, enquanto `McpError` gera um envelope JSON-RPC `error: { code, message, data }` (como `-32601`, `-32602`, `-32603`) interceptado pelo Client/Host.",
+        "`McpError` é entregue diretamente ao LLM dentro de `result.content` para autocorreção, enquanto `isError: true` encerra o processo Node.js do servidor com exit code `1`.",
+        "`isError: true` só existe no transporte `StreamableHTTPServerTransport`, ao passo que `StdioServerTransport` aceita apenas exceções `McpError`."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. Na semântica dual do MCP, falhas de execução da ferramenta retornadas com `{ isError: true, content: [...] }` compõem um envelope `result` bem-sucedido no nível JSON-RPC e chegam ao LLM para observação e correção; já `throw new McpError(...)` emite um envelope `error: { code, message, data }` (ex.: `-32601` MethodNotFound, `-32602` InvalidParams, `-32603` InternalError), tratado na camada de protocolo pelo Client/Host. A alternativa A ignora a distinção fundamental entre `result` e `error` no JSON-RPC 2.0. A alternativa C inverte completamente os dois mecanismos. A alternativa D é falsa porque ambos funcionam igualmente em `stdio` e HTTP.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#semantica-erros-iserror-jsonrpc",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q14",
+      "sessionId": "3.4",
+      "subtopicTag": "Semântica de Erros: isError true vs. Erros de Protocolo JSON-RPC",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Quando um usuário pergunta sobre a latência do serviço de pagamentos e o LLM chama `consultar_latencia_servico` passando `service: \"payments\"` (quando o slug cadastrado é `\"payments-worker\"`), por que devolver `isError: true` com lista de candidatos é superior a lançar `McpError(ErrorCode.InvalidParams)`?",
+      "options": [
+        "Porque o envelope `result` com `isError: true` é entregue ao LLM na próxima iteração do loop agêntico, permitindo que o modelo leia os candidatos válidos (`payments-worker`, `checkout-api`), corrija `service` sozinho e conclua a resposta sem abortar a sessão do usuário.",
+        "Porque `isError: true` faz o `StdioServerTransport` reescrever automaticamente o JSON da chamada anterior antes mesmo de consultar o LLM.",
+        "Porque `McpError(ErrorCode.InvalidParams)` faz o servidor apagar o catálogo inteiro do cache para evitar futuras chamadas do cliente.",
+        "Porque `isError: true` desativa a cobrança de tokens de entrada e saída da iteração seguinte nos provedores OpenAI e Anthropic."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Ao retornar `{ isError: true, content: [{ type: 'text', text: '... Candidatos válidos: payments-worker, checkout-api...' }] }`, a falha semântica de catálogo chega ao LLM como `tool_result`, habilitando a autocorreção agêntica no próximo turno sem intervenção humana; em contraste, lançar `McpError(ErrorCode.InvalidParams)` envia um erro JSON-RPC `-32602`, levando muitos Hosts a abortar o turno e exibir um alerta técnico de sistema ao usuário. A alternativa B é falsa pois o transporte não reescreve argumentos nem chama o serviço por conta própria. A alternativa C inventa um efeito colateral inexistente. A alternativa D é falsa pois o próximo turno do LLM continua sendo faturado normalmente.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#semantica-erros-iserror-jsonrpc",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q15",
+      "sessionId": "3.4",
+      "subtopicTag": "Semântica de Erros: isError true vs. Erros de Protocolo JSON-RPC",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Observe o wrapper `executeWithMcpSemantics` abaixo. Como ele classifica e encaminha três cenários distintos de falha: (1) `!isAuthorizedContext`, (2) `DomainLookupError` com sugestões e (3) uma exceção `TypeError` inesperada dentro de `fn()`?",
+      "codeSnippet": "export async function executeWithMcpSemantics(\n  fn: () => Promise<CallToolResult>,\n  isAuthorizedContext: boolean\n): Promise<CallToolResult> {\n  if (!isAuthorizedContext) throw new McpError(ErrorCode.InvalidRequest, 'Contexto de sessão não autenticado.');\n  try {\n    return await fn();\n  } catch (err) {\n    if (err instanceof DomainLookupError) {\n      const hint = err.suggestions.length > 0\n        ? `Candidatos válidos: ${err.suggestions.join(', ')}. Corrija o argumento e tente novamente.`\n        : 'Leia projeto://catalogo/servicos para consultar identificadores válidos.';\n      return toolError(err.message, hint);\n    }\n    if (err instanceof UpstreamUnavailableError) {\n      return toolError(`Telemetria indisponível: ${err.message}`, 'Reduza a janela ou tente novamente em instantes.');\n    }\n    if (err instanceof McpError) throw err;\n    throw new McpError(ErrorCode.InternalError, `Falha interna: ${err instanceof Error ? err.message : String(err)}`);\n  }\n}",
+      "options": [
+        "Todos os três cenários retornam `{ isError: true }` dentro de `CallToolResult` para que o LLM tente resolver até erros de autenticação e bugs de código.",
+        "O cenário (1) retorna `isError: true`, o cenário (2) lança `-32602` (`InvalidParams`) e o cenário (3) retorna uma string vazia.",
+        "O cenário (1) lança `McpError(ErrorCode.InvalidRequest)` (protocolo/segurança); o cenário (2) retorna `{ isError: true, content: [...] }` via `toolError` com dica de candidatos para autocorreção do LLM; e o cenário (3) lança `McpError(ErrorCode.InternalError)` (`-32603`).",
+        "O cenário (2) relança `DomainLookupError` sem tratamento para derrubar o processo, enquanto o cenário (3) é convertido em `toolError` com `isError: true`."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. O wrapper aplica rigorosamente a fronteira dual: falta de autenticação (`!isAuthorizedContext`) dispara imediatamente `McpError(ErrorCode.InvalidRequest)`; erros recuperáveis de domínio (`DomainLookupError`) são convertidos por `toolError` em `{ isError: true, content: [...] }` com sugestões acionáveis para o modelo; e exceções não previstas como `TypeError` caem no fallback final lançando `McpError(ErrorCode.InternalError)` (`-32603`). A alternativa A erra ao dizer que falhas de autenticação e bugs internos retornam `isError: true`. A alternativa B inverte os cenários (1) e (2) e erra o (3). A alternativa D inverte o tratamento de `DomainLookupError` e de exceções inesperadas.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#semantica-erros-iserror-jsonrpc",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q16",
+      "sessionId": "3.4",
+      "subtopicTag": "Semântica de Erros: isError true vs. Erros de Protocolo JSON-RPC",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "intermediate",
+      "question": "Ao registrar uma ferramenta com `windowMinutes: z.number().int().min(5).max(1440)` no `McpServer`, o que acontece automaticamente antes mesmo de o seu handler assíncrono ser invocado se o cliente enviar `windowMinutes: \"trinta\"`?",
+      "options": [
+        "O `McpServer` converte `\"trinta\"` em `30` via coerção lexical em português antes de executar o handler.",
+        "O `McpServer` executa o handler passando `windowMinutes: undefined` e espera que o código do usuário retorne `isError: true`.",
+        "O `McpServer` encaminha a string para o transporte e devolve `-32601` (`MethodNotFound`) como se a ferramenta não existisse.",
+        "A camada de validação Zod integrada ao `McpServer` intercepta a violação estrutural de tipo e dispara automaticamente um erro de protocolo JSON-RPC `-32602` (`InvalidParams`)."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Como explicado na Seção 3.2 do capítulo, o `McpServer` executa automaticamente a validação estrutural do schema Zod antes de invocar o handler; enviar um tipo incompatível (como string em campo numérico) gera o código JSON-RPC `-32602` (`InvalidParams`) diretamente pelo SDK, reservando `isError: true` para validações semânticas/de domínio dentro do handler. A alternativa A é falsa pois o Zod não faz conversão linguística de texto por extenso para números. A alternativa B é falsa porque campos inválidos são barrados antes da execução do handler. A alternativa C confunde o código `-32601` (`MethodNotFound`, ferramenta inexistente) com `-32602` (`InvalidParams`).",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#semantica-erros-iserror-jsonrpc",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q17",
+      "sessionId": "3.4",
+      "subtopicTag": "Semântica de Erros: isError true vs. Erros de Protocolo JSON-RPC",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Em um servidor MCP corporativo com alta criticidade, qual matriz de mapeamento de falhas preserva simultaneamente a resiliência do agente e a segurança operacional do Host?",
+      "options": [
+        "Mapear 404 de entidade, regra de negócio violada e timeout recuperável de API externa para `isError: true` com instruções de correção; e mapear ferramenta inexistente (`-32601`), violação estrutural de JSON/tipo (`-32602`), falha de autenticação (`InvalidRequest`) e bug não tratado (`-32603`) para erros JSON-RPC (`McpError`).",
+        "Mapear erros de autenticação e bugs internos (`NullPointer`/exceções de banco) para `isError: true` contendo stack traces completos, para que o LLM tente corrigir o código-fonte do servidor.",
+        "Engolir qualquer exceção de domínio ou infraestrutura e retornar `{ isError: false, content: [{ type: 'text', text: 'OK' }] }` para evitar que o usuário veja mensagens negativas.",
+        "Lançar `McpError(ErrorCode.InternalError)` para qualquer consulta SQL ou busca de catálogo que retorne zero resultados, forçando o Host a reiniciar o processo `stdio`."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Essa matriz separa perfeitamente falhas recuperáveis pelo raciocínio do modelo (`isError: true` dentro de `result`, como 404, parâmetro fora do catálogo, violação de regra de negócio ou timeout externo) de falhas contratuais, de segurança ou bugs de servidor (`McpError` com `-32601`, `-32602`, `InvalidRequest` ou `-32603`), evitando tanto quebrar o agente por erros simples quanto expor falhas críticas ao loop do modelo. A alternativa B vaza stack traces e delega problemas de segurança/bug ao LLM. A alternativa C mascara falhas reais com falso sucesso (`isError: false`), induzindo alucinação no modelo. A alternativa D derruba o fluxo agêntico em cenários corriqueiros de busca vazia.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#semantica-erros-iserror-jsonrpc",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q18",
+      "sessionId": "3.4",
+      "subtopicTag": "Semântica de Erros: isError true vs. Erros de Protocolo JSON-RPC",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Durante a revisão de um Pull Request, você encontra o handler abaixo. Por que essa implementação sabota tanto a autocorreção do LLM quanto a segurança do protocolo MCP?",
+      "codeSnippet": "async ({ service: svc }) => {\n  try {\n    const data = await observabilityService.fetchMetrics(svc); // lança DomainLookupError se svc não existir\n    if (!session.isAuthenticated) throw new McpError(ErrorCode.InvalidRequest, 'Não autenticado');\n    return { content: [{ type: 'text', text: JSON.stringify(data) }] };\n  } catch (err) {\n    if (err instanceof DomainLookupError) {\n      throw new McpError(ErrorCode.InvalidParams, `Serviço ${svc} desconhecido`);\n    }\n    return { isError: true, content: [{ type: 'text', text: String(err) }] };\n  }\n}",
+      "options": [
+        "O código está correto porque converte `DomainLookupError` em `-32602` (`InvalidParams`) e protege erros desconhecidos com `isError: true`.",
+        "O handler inverte a semântica: (1) transforma `DomainLookupError` (erro recuperável de catálogo) em `McpError(-32602)`, impedindo a autocorreção do LLM; (2) captura `McpError(InvalidRequest)` e erros internos no `catch` genérico devolvendo-os como `isError: true` ao LLM em vez de relançar `McpError`; e (3) verifica `session.isAuthenticated` apenas após consultar `fetchMetrics`.",
+        "O único problema é que `JSON.stringify(data)` deveria estar dentro de `{ type: 'resource' }` e não de `{ type: 'text' }`.",
+        "O handler deveria retornar `{ isError: false }` dentro do bloco `catch` para que o `Client` não dispare exceção de rede."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. O trecho comete três erros graves de engenharia MCP: (1) converte `DomainLookupError` em `McpError(ErrorCode.InvalidParams)`, o que faz o Host abortar a chamada em vez de entregar `{ isError: true }` com candidatos válidos ao LLM; (2) o `catch` genérico captura inclusive o `McpError(InvalidRequest)` e exceções inesperadas (como bugs de runtime) e os devolve como `isError: true` ao modelo em vez de propagar `McpError`; e (3) checa `session.isAuthenticated` só depois de chamar `fetchMetrics(svc)`. A alternativa A aprova exatamente a inversão problemática. A alternativa C é falsa pois `{ type: 'text' }` é o formato padrão para payload JSON serializado. A alternativa D mascararia erros como sucesso.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#semantica-erros-iserror-jsonrpc",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q19",
+      "sessionId": "3.4",
+      "subtopicTag": "Consumindo Servidores via Client e Adapter Dinâmico Multi-LLM",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Ao construir um MCP Host próprio em Node.js com a classe `Client` (`@modelcontextprotocol/sdk/client/index.js`), quando se deve escolher `StdioClientTransport`, `StreamableHTTPClientTransport` ou `SSEClientTransport`?",
+      "options": [
+        "`StdioClientTransport` é obrigatório para servidores remotos na nuvem, enquanto `StreamableHTTPClientTransport` serve apenas para testes unitários em RAM.",
+        "`SSEClientTransport` é o padrão principal para todos os novos servidores remotos `/mcp`, enquanto `StreamableHTTPClientTransport` foi depreciado na especificação.",
+        "`StdioClientTransport` conecta processos locais (CLIs ou *sidecars* no mesmo host); `StreamableHTTPClientTransport` é o transporte moderno recomendado para servidores remotos via HTTP POST + streaming SSE em endpoint único `/mcp`; e `SSEClientTransport` atua como fallback para servidores remotos legados `/sse`.",
+        "A classe `Client` aceita apenas `StdioClientTransport`, exigindo que o desenvolvedor implemente requisições `fetch` manuais para servidores HTTP."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. A classe `Client` é agnóstica ao transporte: usa `StdioClientTransport` para subprocessos locais (CLIs/sidecars), `StreamableHTTPClientTransport` como padrão atual para servidores remotos (HTTP POST + streaming SSE no endpoint `/mcp`) e `SSEClientTransport` apenas como fallback controlado para servidores legados que ainda expõem HTTP GET `/sse`. A alternativa A inverte `stdio` e HTTP e confunde `StreamableHTTP` com `InMemoryTransport`. A alternativa B inverte a relação moderna entre `StreamableHTTPClientTransport` e `SSEClientTransport`. A alternativa D é falsa porque o SDK entrega os três transportes oficiais prontos para `client.connect(...)`.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#consumindo-servidores-client-adapter-multi-llm",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q20",
+      "sessionId": "3.4",
+      "subtopicTag": "Consumindo Servidores via Client e Adapter Dinâmico Multi-LLM",
+      "cognitiveLevel": "architecture",
+      "difficulty": "intermediate",
+      "question": "Analise a função conectora `connectMcpClient` abaixo. Qual garantia arquitetural de interoperabilidade e autenticação ela implementa para um orquestrador corporativo multi-servidor?",
+      "codeSnippet": "export async function connectMcpClient(cfg: McpConnectionConfig): Promise<Client> {\n  const client = new Client({ name: 'enterprise-host-orchestrator', version: '1.0.0' }, { capabilities: {} });\n  if (cfg.mode === 'stdio') {\n    await client.connect(new StdioClientTransport({ command: cfg.command, args: cfg.args, env: cfg.env }));\n    return client;\n  }\n  const endpoint = new URL(cfg.url);\n  const opts = cfg.bearerToken ? { requestInit: { headers: { Authorization: `Bearer ${cfg.bearerToken}` } } } : undefined;\n  try {\n    await client.connect(new StreamableHTTPClientTransport(endpoint, opts));\n    return client;\n  } catch {\n    await client.connect(new SSEClientTransport(endpoint, opts));\n    return client;\n  }\n}",
+      "options": [
+        "Abstrai o `Client` único tanto para servidores locais `stdio` quanto para remotos com Bearer Token via `requestInit.headers`, priorizando `StreamableHTTPClientTransport` e realizando fallback controlado para `SSEClientTransport` caso o servidor remoto seja legado.",
+        "Mantém duas sessões paralelas simultâneas (uma Streamable HTTP e uma SSE) para o mesmo servidor e duplica cada chamada `callTool` nos dois canais.",
+        "Envia o `bearerToken` dentro dos argumentos de todas as ferramentas Zod para evitar o uso de cabeçalhos HTTP `Authorization`.",
+        "Reinicia o servidor remoto via comando de sistema sempre que `StreamableHTTPClientTransport` falha na primeira conexão."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. A função instancia um único `Client` desacoplado do transporte: se `mode === 'stdio'`, inicia o processo local; se `mode === 'http'`, injeta `Authorization: Bearer ...` via `requestInit.headers`, tenta primeiro o transporte moderno `StreamableHTTPClientTransport` e, apenas em caso de falha de handshake/compatibilidade, faz fallback controlado para `SSEClientTransport`. A alternativa B é falsa porque o `try/catch` executa o fallback somente se a primeira tentativa lançar erro, mantendo apenas uma conexão ativa. A alternativa C é falsa pois o token vai no header HTTP `Authorization`, não em argumentos de tools. A alternativa D inventa um reinício remoto inexistente.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#consumindo-servidores-client-adapter-multi-llm",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q21",
+      "sessionId": "3.4",
+      "subtopicTag": "Consumindo Servidores via Client e Adapter Dinâmico Multi-LLM",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "intermediate",
+      "question": "Ao traduzir as ferramentas descobertas dinamicamente via `await client.listTools()` para os SDKs da OpenAI, Anthropic e Google Gemini, quais chaves de propriedade encapsulam o JSON Schema de entrada em cada provedor e qual metadado deve ser sanitizado antes do envio?",
+      "options": [
+        "Todos os três provedores exigem exatamente a chave `input_schema` mantendo a propriedade `$schema` do JSON Schema intacta para validação estrita.",
+        "A OpenAI exige `zodSchema`, a Anthropic exige `parametersJsonSchema` e o Google Gemini exige `function.parameters`, devendo todos receber o objeto Zod bruto sem serialização.",
+        "OpenAI Chat Completions e Responses usam `input_schema` dentro de `tool_config`, enquanto Anthropic e Gemini usam `parameters` na raiz.",
+        "OpenAI Chat Completions usa `function.parameters` (aninhado em `type: 'function'`), OpenAI Responses usa `parameters` plano (com `strict: false`), Anthropic usa `input_schema`, e `@google/genai` usa `parametersJsonSchema`; recomenda-se remover `$schema` e garantir `{ type: 'object', properties: {} }` na sanitização."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Como detalhado na Seção 4.2, cada SDK empacota o JSON Schema sob uma chave específica: `function.parameters` no OpenAI Chat Completions (`ChatCompletionTool`), `parameters` plano com `strict: false` na OpenAI Responses API (`FunctionTool`), `input_schema` no `@anthropic-ai/sdk` (`Anthropic.Tool`) e `parametersJsonSchema` no `@google/genai` (`FunctionDeclaration`), além de `sanitizeJsonSchema` remover `$schema` e garantir `type: 'object'` e `properties: {}`. A alternativa A erra ao padronizar `input_schema` e manter `$schema`. A alternativa B inventa um campo `zodSchema` e troca as chaves entre Anthropic e Gemini. A alternativa C troca as chaves entre os provedores.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#consumindo-servidores-client-adapter-multi-llm",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q22",
+      "sessionId": "3.4",
+      "subtopicTag": "Consumindo Servidores via Client e Adapter Dinâmico Multi-LLM",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Examine o Adapter dinâmico Multi-LLM abaixo. O que acontece se uma ferramenta MCP registrada com `{}` (sem argumentos, como `listar_ambientes_ativos`) ou contendo `$schema` em `inputSchema` passar por `sanitizeJsonSchema` e for convertida para OpenAI, Anthropic e Gemini?",
+      "codeSnippet": "function sanitizeJsonSchema(inputSchema: McpTool['inputSchema']): Record<string, unknown> {\n  const { $schema: _ignored, ...rest } = inputSchema as Record<string, unknown> & { $schema?: unknown };\n  return { type: 'object', properties: {}, ...rest };\n}\n\nexport const toOpenAIChatTools = (mcpTools: McpTool[]): ChatCompletionTool[] =>\n  mcpTools.map((t) => ({\n    type: 'function',\n    function: { name: t.name, description: t.description ?? `Executa ${t.name}`, parameters: sanitizeJsonSchema(t.inputSchema) },\n  }));\n\nexport const toAnthropicTools = (mcpTools: McpTool[]): Anthropic.Tool[] =>\n  mcpTools.map((t) => ({\n    name: t.name, description: t.description ?? `Executa ${t.name}`,\n    input_schema: sanitizeJsonSchema(t.inputSchema) as Anthropic.Tool.InputSchema,\n  }));\n\nexport const toGeminiFunctionDeclarations = (mcpTools: McpTool[]): FunctionDeclaration[] =>\n  mcpTools.map((t) => ({\n    name: t.name, description: t.description ?? `Executa ${t.name}`, parametersJsonSchema: sanitizeJsonSchema(t.inputSchema),\n  }));",
+      "options": [
+        "O operador `...rest` sobrescreve `type: 'object'` com `undefined`, fazendo com que todas as ferramentas sem parâmetros sejam rejeitadas pela API da OpenAI.",
+        "`sanitizeJsonSchema` descarta `$schema`, assegura a base mínima `{ type: 'object', properties: {} }` quando omitida e preserva as demais chaves de `rest`, gerando contratos válidos em `function.parameters` (OpenAI Chat), `input_schema` (Anthropic) e `parametersJsonSchema` (Gemini) sem hardcoding.",
+        "O adapter falha em runtime para ferramentas sem `description`, pois `t.description` vazio lança uma exceção antes do fallback.",
+        "A função `toGeminiFunctionDeclarations` envia o schema no formato errado, pois `@google/genai` aceita apenas `input_schema` no lugar de `parametersJsonSchema`."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. A desestruturação `{ $schema: _ignored, ...rest }` remove o metadado `$schema` que costuma gerar erros de validação em APIs de LLM, o objeto literal `{ type: 'object', properties: {}, ...rest }` garante presença da estrutura mínima de objeto JSON Schema mesmo em tools sem parâmetros, e cada exportação mapeia exatamente para a propriedade esperada pelo respectivo SDK (`function.parameters`, `input_schema` e `parametersJsonSchema`) sem acoplar o código do Host às ferramentas específicas. A alternativa A é falsa porque `...rest` só sobrescreve chaves realmente presentes em `rest`, mantendo os valores default se ausentes. A alternativa C é falsa pois `t.description ?? `Executa ${t.name}`` garante descrição não-nula. A alternativa D erra a propriedade oficial do `@google/genai` (`parametersJsonSchema`).",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#consumindo-servidores-client-adapter-multi-llm",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q23",
+      "sessionId": "3.4",
+      "subtopicTag": "Consumindo Servidores via Client e Adapter Dinâmico Multi-LLM",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "advanced",
+      "question": "Analise o loop agêntico `runMcpAgentTurn` abaixo. Em um cenário onde o Claude invoca `consultar_latencia_servico` com um slug inválido e o servidor MCP responde `{ isError: true, content: [{ type: 'text', text: 'Candidatos: checkout-api' }] }`, como o código reage passo a passo?",
+      "codeSnippet": "export async function runMcpAgentTurn(\n  anthropic: Anthropic, mcpClient: Client, userPrompt: string, maxIterations = 6\n): Promise<string> {\n  const { tools: mcpTools } = await mcpClient.listTools();\n  const claudeTools = toAnthropicTools(mcpTools);\n  const messages: Anthropic.MessageParam[] = [{ role: 'user', content: userPrompt }];\n\n  for (let step = 0; step < maxIterations; step++) {\n    const response = await anthropic.messages.create({\n      model: 'claude-sonnet-4-20250514', max_tokens: 1024, tools: claudeTools, messages,\n    });\n    messages.push({ role: 'assistant', content: response.content });\n\n    const toolUses = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');\n    if (toolUses.length === 0) {\n      return response.content.filter((b): b is Anthropic.TextBlock => b.type === 'text').map((b) => b.text).join('\\n');\n    }\n\n    const toolResults: Anthropic.ToolResultBlockParam[] = [];\n    for (const call of toolUses) {\n      const mcpResult = await mcpClient.callTool({ name: call.name, arguments: (call.input ?? {}) as Record<string, unknown> });\n      toolResults.push({\n        type: 'tool_result', tool_use_id: call.id, is_error: Boolean(mcpResult.isError),\n        content: extractMcpText(mcpResult.content as Array<{ type: string; text?: string }>),\n      });\n    }\n    messages.push({ role: 'user', content: toolResults });\n  }\n  throw new Error(`Limite de ${maxIterations} iterações atingido (proteção contra runaway loop).`);\n}",
+      "options": [
+        "Como `mcpResult.isError` é `true`, `mcpClient.callTool` lança uma exceção imediatamente e `runMcpAgentTurn` aborta o turno antes de enviar `tool_result` ao Claude.",
+        "O bloco `tool_result` é adicionado com `role: 'assistant'`, fazendo a API da Anthropic ignorar a observação e encerrar o loop na primeira iteração.",
+        "O loop propaga `is_error: true` e o texto extraído no bloco `tool_result` com o respectivo `tool_use_id`, adiciona `messages.push({ role: 'user', content: toolResults })` e inicia a próxima iteração do `for`, permitindo ao modelo corrigir para `checkout-api` (respeitando o teto `maxIterations`).",
+        "Na segunda chamada à API da Anthropic, `runMcpAgentTurn` chama `mcpClient.listTools()` novamente dentro do `for` e apaga o histórico de `messages`."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Quando o servidor retorna `{ isError: true, content: [...] }` como um resultado JSON-RPC válido, `mcpClient.callTool` resolve normalmente; o orquestrador empacota `is_error: Boolean(mcpResult.isError)` e o texto extraído em `toolResults` vinculados a `call.id`, envia em `role: 'user'` para a próxima iteração do `for` e permite ao Claude autocorrigir o argumento no turno seguinte, limitado pelo disjuntor `maxIterations`. A alternativa A é falsa porque `isError: true` é retornado no objeto `mcpResult` sem lançar exceção no `callTool`. A alternativa B é falsa porque o código faz `messages.push({ role: 'user', content: toolResults })` corretamente conforme a Messages API. A alternativa D contradiz o código, no qual `listTools()` ocorre antes do `for` e `messages` acumula o histórico.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#consumindo-servidores-client-adapter-multi-llm",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q24",
+      "sessionId": "3.4",
+      "subtopicTag": "Consumindo Servidores via Client e Adapter Dinâmico Multi-LLM",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Por que um Host multi-provedor deve combinar descoberta dinâmica (`client.listTools()`), propagação fiel de `isError` no `tool_result` e teto rígido `maxIterations` no orquestrador em vez de confiar apenas no prompt de sistema?",
+      "options": [
+        "Porque desacopla o ciclo de deploy dos servidores MCP do código do orquestrador (novas tools são descobertas sem hardcoding), preserva o feedback de autocorreção agêntica entre turnos quando `isError: true` ocorre, e impõe um disjuntor determinístico contra *runaway loops* (gasto infinito de tokens se o modelo insistir em argumentos inválidos).",
+        "Porque o limite `maxIterations` aumenta automaticamente a janela de contexto do modelo de 200k para 2M de tokens a cada chamada recursiva.",
+        "Porque `client.listTools()` cacheia os resultados de `callTool()` no servidor MCP para que nenhuma ferramenta seja executada mais de uma vez em produção.",
+        "Porque omitir `is_error` e `maxIterations` obriga o `StreamableHTTPClientTransport` a trocar o provedor de LLM automaticamente de OpenAI para Gemini."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. Essa tríade resolve três problemas críticos de engenharia em produção: (1) descoberta dinâmica via `listTools()` + Adapter elimina acoplamento e hardcoding de schemas no Host; (2) repassar `Boolean(mcpResult.isError)` permite que o LLM diferencie sucesso de falha recuperável no loop; e (3) `maxIterations` funciona como proteção determinística contra *runaway loops* caso um modelo entre em ciclo de tentativas fracassadas queimando orçamento de API. A alternativa B é falsa pois iterações não expandem a janela física do modelo. A alternativa C confunde descoberta de metadados (`listTools`) com cache de execução de ferramentas. A alternativa D inventa comportamento inexistente no transporte.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#consumindo-servidores-client-adapter-multi-llm",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q25",
+      "sessionId": "3.4",
+      "subtopicTag": "Arquitetura em Camadas e Depuração Visual com MCP Inspector",
+      "cognitiveLevel": "architecture",
+      "difficulty": "foundation",
+      "question": "Na organização modular recomendada para servidores MCP TypeScript (`index.ts`, `services/`, `tools/`, `resources/`, `prompts/`, `transports/`), qual é o princípio fundamental de dependência da camada `services/`?",
+      "options": [
+        "A camada `services/` deve importar diretamente `StdioServerTransport` e `McpServer` para abrir conexões TCP dentro de cada regra de negócio.",
+        "A camada `tools/` deve concentrar consultas SQL diretas e regras de negócio no mesmo arquivo dos schemas Zod para eliminar diretórios extras.",
+        "A camada `transports/` deve conter toda a lógica de negócios e validação de domínio, enquanto `services/` apenas repassa argumentos crus ao banco.",
+        "A camada `services/` contém regra de negócio pura e integração com APIs/bancos com zero imports do `@modelcontextprotocol/sdk`, permitindo testes unitários diretos em milissegundos e reuso via `createAppServer(service)` em múltiplos transportes."
+      ],
+      "correctOptionIndex": 3,
+      "explanation": "A alternativa correta é a D. Isolar a lógica de domínio em `services/` sem nenhuma dependência de `@modelcontextprotocol/sdk` garante que toda regra de negócio seja testada unitariamente sem levantar transporte JSON-RPC e possa ser injetada na fábrica `createAppServer(service)` para operar igualmente sobre `stdio`, `StreamableHTTP` ou `InMemoryTransport`. A alternativa A acopla a regra de negócio ao protocolo e ao transporte, destruindo a testabilidade. A alternativa B reproduz o anti-padrão monolítico que dificulta manutenção e testes isolados. A alternativa C inverte a arquitetura em camadas ao misturar infraestrutura de transporte com domínio.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#arquitetura-camadas-e-mcp-inspector",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q26",
+      "sessionId": "3.4",
+      "subtopicTag": "Arquitetura em Camadas e Depuração Visual com MCP Inspector",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Analise o teste de integração abaixo escrito com `node:test` e `InMemoryTransport.createLinkedPair()`. Qual vantagem de engenharia esse padrão oferece em comparação a testar o servidor conectado a um agente real com LLM?",
+      "codeSnippet": "const server = createAppServer(fakeService as never);\nconst client = new Client({ name: 'test-client', version: '1.0.0' }, { capabilities: {} });\nconst [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();\nawait Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);\ntry {\n  const listed = await client.listTools();\n  assert.equal(listed.tools[0]?.name, 'consultar_latencia_servico');\n  const errRes = await client.callTool({ name: 'consultar_latencia_servico', arguments: { service: 'pagamentos', env: 'prod' } });\n  assert.equal(errRes.isError, true);\n  assert.match(JSON.stringify(errRes.content), /checkout-api/);\n} finally {\n  await Promise.all([client.close(), server.close()]);\n}",
+      "options": [
+        "Executa apenas a compilação de tipos TypeScript sem disparar nenhum fluxo JSON-RPC nem validar a deserialização Zod.",
+        "Conecta um `Client` real ao `McpServer` completo em memória RAM — exercitando handshake, `listTools`, validação Zod, serialização JSON-RPC e propagação de `isError: true` — sem subprocessos, sem portas TCP e a custo de US\\$ 0,00 em tokens de LLM.",
+        "Exige que o MCP Inspector visual esteja aberto na porta `6274` em segundo plano para encaminhar as mensagens entre `clientTransport` e `serverTransport`.",
+        "Substitui a necessidade de usar `try/finally` em produção porque `InMemoryTransport` reinicia automaticamente o servidor OpenAI a cada asserção."
+      ],
+      "correctOptionIndex": 1,
+      "explanation": "A alternativa correta é a B. `InMemoryTransport.createLinkedPair()` (`@modelcontextprotocol/sdk/inMemory.js`) cria um par de canais ligados em RAM onde um `Client` e o `McpServer` executam todo o ciclo de vida MCP (handshake, `listTools`, Zod, `callTool` e `isError: true`) com determinismo total, sem subprocessos ou sockets TCP e a custo US\\$ 0,00 de inferência. A alternativa A é falsa porque o teste executa chamadas reais `listTools()` e `callTool()` sobre o protocolo em memória. A alternativa C é falsa pois `InMemoryTransport` é autocontido no processo de teste e não depende do Inspector. A alternativa D é falsa tanto pelo uso explícito de `finally` para `close()` quanto por não envolver nenhum provedor externo.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#arquitetura-camadas-e-mcp-inspector",
+      "officialDocUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "officialDocLabel": "MCP TypeScript SDK Official README"
+    },
+    {
+      "id": "m03-s04-q27",
+      "sessionId": "3.4",
+      "subtopicTag": "Arquitetura em Camadas e Depuração Visual com MCP Inspector",
+      "cognitiveLevel": "conceptual",
+      "difficulty": "foundation",
+      "question": "Qual é o principal objetivo do **MCP Inspector** (`npx @modelcontextprotocol/inspector`, servido localmente em `http://localhost:6274`) durante o ciclo de desenvolvimento de um servidor MCP?",
+      "options": [
+        "Inspecionar visualmente capacidades negociadas, formulários gerados por Zod, chamadas de Tools/Resources/Prompts, logs `stderr` e quadros JSON-RPC em tempo real antes de acoplar uma IDE ou gastar tokens de LLM (a custo de US\\$ 0,00).",
+        "Gerar automaticamente código TypeScript de microsserviços a partir de prompts em linguagem natural publicados no npm.",
+        "Atuar como proxy de produção com balanceamento de carga BGP para milhares de usuários simultâneos na AWS.",
+        "Executar fine-tuning dos pesos de modelos locais Ollama usando o histórico de `resources/read` capturado."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A alternativa correta é a A. O MCP Inspector é a ferramenta oficial de depuração interativa (UI em `http://localhost:6274` e modo `--cli`), permitindo validar handshake, `.describe()`/enums nos formulários, execução de Tools, expansão de `ResourceTemplate`, montagem de Prompts, saída limpa de `stderr` e tamanho dos frames JSON-RPC a custo US\\$ 0,00 de inferência. A alternativa B é falsa pois ele inspeciona servidores existentes em vez de gerar código. A alternativa C confunde ferramenta de dev/QA com infraestrutura de rede/proxy de produção. A alternativa D é falsa porque o Inspector não realiza treinamento nem fine-tuning de modelos.",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#arquitetura-camadas-e-mcp-inspector",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/tools/inspector",
+      "officialDocLabel": "MCP Inspector Tool Guide"
+    },
+    {
+      "id": "m03-s04-q28",
+      "sessionId": "3.4",
+      "subtopicTag": "Arquitetura em Camadas e Depuração Visual com MCP Inspector",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Analise os comandos CLI abaixo para executar o **MCP Inspector** localmente e em pipelines CI/CD. Qual comando executa corretamente um *smoke test* automatizado sem abrir navegador (*headless*), passando argumentos nomeados para uma ferramenta?",
+      "codeSnippet": "# Comando A\nnpx @modelcontextprotocol/inspector -e LOG_LEVEL=debug -- node dist/index.js --env staging\n\n# Comando B\nnpx @modelcontextprotocol/inspector --transport http --server-url http://localhost:3000/mcp\n\n# Comando C\nnpx @modelcontextprotocol/inspector --cli node dist/index.js \\\n  --method tools/call --tool-name consultar_latencia_servico --tool-arg service=checkout-api --tool-arg env=prod\n\n# Comando D\nnpx @modelcontextprotocol/inspector --headless-llm-eval --prompt 'teste tudo'",
+      "options": [
+        "O Comando A, porque `-e` e `--` sempre desabilitam a interface web e executam automaticamente todas as tools em ordem alfabética.",
+        "O Comando B, pois o parâmetro `--transport http` abre um shell interativo sem servidor HTTP e testa apenas `stdio`.",
+        "O Comando C, porque a flag `--cli` ativa o modo *headless* do Inspector, invocando `--method tools/call` com `--tool-name` e múltiplos `--tool-arg chave=valor` adequados para CI/CD.",
+        "O Comando D, pois o Inspector inclui um avaliador nativo via flag `--headless-llm-eval` que substitui testes unitários."
+      ],
+      "correctOptionIndex": 2,
+      "explanation": "A alternativa correta é a C. Conforme o guia oficial e os exemplos da Seção 5.3, a flag `--cli` executa o MCP Inspector em modo não-interativo (*headless*) para CI/CD, aceitando `--method tools/call` (ou `tools/list`), `--tool-name` e pares `--tool-arg chave=valor`. A alternativa A descreve o modo visual passando variáveis de ambiente (`-e`) e flags ao processo servidor após `--`, não um smoke test CLI de chamada de tool. A alternativa B conecta a UI visual a um servidor remoto Streamable HTTP, não em modo headless nem sobre `stdio`. A alternativa D inventa flags inexistentes (`--headless-llm-eval`, `--prompt`).",
+      "chapterAnchor": "cap-04-mcp-javascript-typescript-sdk#arquitetura-camadas-e-mcp-inspector",
+      "officialDocUrl": "https://modelcontextprotocol.io/docs/tools/inspector",
+      "officialDocLabel": "MCP Inspector Tool Guide"
+    },
+    {
+      "id": "m03-s04-q29",
+      "sessionId": "3.4",
+      "subtopicTag": "Consumindo Servidores via Client e Adapter Dinâmico Multi-LLM",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Ao integrar múltiplos servidores MCP (ex.: stdio local + Streamable HTTP remoto) em um agente LangChain.js usando MultiServerMCPClient, por que o bloco try / finally com await mcpClient.close() é crítico?",
+      "options": [
+        "Para encerrar corretamente as conexões e evitar processos filhos stdio órfãos pendurados consumindo memória RAM em rotas HTTP ou jobs CLI.",
+        "Porque o LangGraph não retorna a resposta final do LLM antes de close() ser chamado.",
+        "Porque o protocolo MCP apaga o banco de dados local se close() não for invocado.",
+        "Para desregistrar permanentemente as tools no servidor HTTP remoto."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Servidores MCP locais rodam como subprocessos via stdio; sem close() no bloco finally (ou gestão via singleton), cada execução vaza processos filhos órfãos na máquina.",
+      "chapterAnchor": "laboratorio-de-engenharia-consumindo-servidores-mcp-em-agentes-langchainjs",
+      "officialDocUrl": "https://github.com/langchain-ai/langchainjs/tree/main/libs/langchain-mcp-adapters",
+      "officialDocLabel": "LangChain.js — @langchain/mcp-adapters"
+    },
+    {
+      "id": "m03-s04-q30",
+      "sessionId": "3.4",
+      "subtopicTag": "Arquitetura em Camadas e Depuração Visual com MCP Inspector",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Qual risco silencioso ocorre ao conectar dois servidores MCP diferentes ao mesmo MultiServerMCPClient quando ambos expõem uma tool chamada \"search\", e como mitigá-lo?",
+      "options": [
+        "Colisão e sobrescrita silenciosa do nome da tool no agente; mitiga-se habilitando prefixação pelo nome do servidor MCP (ex.: localDocs__search vs. billingGateway__search).",
+        "O JSON-RPC 2.0 converte automaticamente ambas as tools em Resources somente leitura.",
+        "O modelo passa a executar as duas tools simultaneamente em todas as mensagens.",
+        "Não há risco algum, pois o LangChain renomeia aleatoriamente todas as tools a cada turno."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Nomes duplicados de tools entre servidores MCP distintos podem colidir no registro do agente; prefixar cada tool com o identificador do servidor elimina ambiguidade e sobrescrita silenciosa.",
+      "chapterAnchor": "laboratorio-de-engenharia-consumindo-servidores-mcp-em-agentes-langchainjs",
+      "officialDocUrl": "https://modelcontextprotocol.io/specification",
+      "officialDocLabel": "MCP Specification — Multi-Server Composition"
+    }
+  ]
+}

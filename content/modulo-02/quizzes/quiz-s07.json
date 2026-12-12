@@ -486,6 +486,44 @@
       "chapterAnchor": "cap-07-modelos-multimodais-apis#laboratorio-orquestrador-multimodal",
       "officialDocUrl": "https://ai.google.dev/gemini-api/docs/video-understanding",
       "officialDocLabel": "Google Gemini Video Understanding Guide — Uploading videos via Files API & referencing timestamps"
+    },
+    {
+      "id": "m02-s07-q26",
+      "sessionId": "2.7",
+      "subtopicTag": "APIs de Áudio: Whisper STT, Timestamps por Palavra, Diarização e TTS de Baixa Latência",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "No laboratório de extração estruturada de destaques de áudio (Song Highlights), por que validar deterministicamente startSec < endSec && endSec <= trackDurationSec após a resposta do modelo multimodal?",
+      "options": [
+        "Porque modelos multimodais podem alucinar timestamps que ultrapassam a duração real da faixa (especialmente em finais silenciosos), exigindo checagem contra a duração real obtida via metadados/ffprobe.",
+        "Porque o Zod não suporta validação de números negativos.",
+        "Porque o formato MP3 não possui metadados de duração.",
+        "Para dobrar automaticamente a duração de cada destaque extraído."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A validação determinística de fronteiras contra a duração real do arquivo impede que players de vídeo/áudio quebrem ao tentar pular para timestamps inexistentes alucinados pelo modelo.",
+      "chapterAnchor": "laboratorio-de-engenharia-extracao-estruturada-de-destaques-de-audio-e-musica-song-highlights",
+      "officialDocUrl": "https://ai.google.dev/gemini-api/docs/audio",
+      "officialDocLabel": "Google Gemini — Audio Understanding"
+    },
+    {
+      "id": "m02-s07-q27",
+      "sessionId": "2.7",
+      "subtopicTag": "Laboratório Prático: Orquestrador Multimodal (Visão + Whisper + Gemini Vídeo)",
+      "cognitiveLevel": "architecture",
+      "difficulty": "foundation",
+      "question": "Qual otimização prática reduz tempo de upload e tamanho de payload em pipelines de compreensão de fala sobre áudios longos sem perda mensurável de precisão?",
+      "options": [
+        "Converter arquivos WAV sem compressão para MP3 mono a 64 kbps antes do envio à API.",
+        "Converter o áudio para vídeo 4K com tela preta antes de enviar.",
+        "Aumentar a taxa de amostragem para 192 kHz estéreo lossless.",
+        "Dividir o áudio em arquivos de 1 segundo e enviar um por vez em série."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Para compreensão de fala e transcrição, MP3 mono 64 kbps reduz drasticamente o tamanho do arquivo e a latência de rede comparado a WAV lossless, preservando plenamente a inteligibilidade vocal.",
+      "chapterAnchor": "laboratorio-de-engenharia-extracao-estruturada-de-destaques-de-audio-e-musica-song-highlights",
+      "officialDocUrl": "https://platform.openai.com/docs/guides/speech-to-text",
+      "officialDocLabel": "OpenAI Docs — Speech to Text Optimization"
     }
   ]
 }

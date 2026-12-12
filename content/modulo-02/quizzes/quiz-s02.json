@@ -546,42 +546,40 @@
     {
       "id": "m02-s02-q29",
       "sessionId": "2.2",
-      "subtopicTag": "Laboratório Prático: Cliente Multi-Provedor Unificado em TypeScript",
-      "cognitiveLevel": "code-practice",
-      "difficulty": "foundation",
-      "question": "Compare os fragmentos de `OpenAIAdapter` e `GeminiAdapter` do laboratório unificado abaixo. Qual mapeamento normaliza corretamente os tokens de entrada lidos em cache para o campo `cachedInputTokens` de `UnifiedResponse`?",
-      "codeSnippet": "// OpenAIAdapter (Responses API)\nconst resOpenAI = await this.client.responses.create({ model, instructions: req.systemPrompt, input: req.userPrompt });\n\n// GeminiAdapter (@google/genai)\nconst resGemini = await this.ai.models.generateContent({\n  model,\n  contents: req.userPrompt,\n  config: { systemInstruction: req.systemPrompt, tools: [{ googleSearch: {} }] },\n});",
+      "subtopicTag": "Matriz de Seleção de Provedores: Latência, Contexto, Raciocínio e Orçamento",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "Em um Smart Model Router Gateway multi-provedor, por que o fallback automático para o provedor secundário NÃO deve ser acionado quando o provedor primário retorna HTTP 400 Bad Request?",
       "options": [
-        "Ambos os SDKs retornam o mesmo campo `res.usage.cache_read_input_tokens` idêntico ao da Anthropic.",
-        "No `OpenAIAdapter`, lê-se `resOpenAI.usage?.input_tokens_details?.cached_tokens ?? 0`; no `GeminiAdapter`, lê-se `resGemini.usageMetadata?.cachedContentTokenCount ?? 0`.",
-        "No `OpenAIAdapter`, lê-se `resOpenAI.usageMetadata.cachedContentTokenCount`; no `GeminiAdapter`, lê-se `resGemini.usage.prompt_tokens`.",
-        "Nenhum dos dois SDKs reporta contagem de tokens cacheados na resposta da API."
+        "Porque HTTP 400 indica payload malformado ou violação de contrato/política do próprio cliente; repetir o mesmo request no provedor secundário apenas duplica latência e erros, devendo o fallback restringir-se a 408, 429, 5xx ou timeout.",
+        "Porque HTTP 400 significa que a conta do provedor secundário também está sem saldo.",
+        "Porque o AbortController do Node.js só cancela requisições com código HTTP 500.",
+        "Porque provedores secundários ignoram o cabeçalho Content-Type em requisições de fallback."
       ],
-      "correctOptionIndex": 1,
-      "explanation": "A alternativa correta é a B. No laboratório, `OpenAIAdapter` (via Responses API) extrai os tokens em cache de `res.usage?.input_tokens_details?.cached_tokens ?? 0`, enquanto `GeminiAdapter` (`@google/genai`) extrai de `res.usageMetadata?.cachedContentTokenCount ?? 0` (além de `promptTokenCount` e `candidatesTokenCount`). A alternativa A cita a propriedade específica do `@anthropic-ai/sdk` (`cache_read_input_tokens`). A C troca as propriedades entre os SDKs e inclui o campo do Hugging Face (`prompt_tokens`). A D é falsa.",
-      "chapterAnchor": "cap-02-provedores-modelos-e-apis#laboratorio-cliente-multi-provedor",
-      "officialDocUrl": "https://ai.google.dev/gemini-api/docs/models",
-      "officialDocLabel": "Google Gemini Models"
+      "correctOptionIndex": 0,
+      "explanation": "Erros 4xx do tipo 400 Bad Request são falhas determinísticas de entrada/contrato, não indisponibilidade transitória. O fallback multi-provedor deve atuar apenas em falhas transitórias (408, 429, 5xx) ou estouro de timeout.",
+      "chapterAnchor": "laboratorio-de-engenharia-smart-model-router-gateway-multi-provedor",
+      "officialDocUrl": "https://platform.openai.com/docs/guides/error-codes",
+      "officialDocLabel": "OpenAI Docs — Error Codes & Retries"
     },
     {
       "id": "m02-s02-q30",
       "sessionId": "2.2",
       "subtopicTag": "Laboratório Prático: Cliente Multi-Provedor Unificado em TypeScript",
       "cognitiveLevel": "code-practice",
-      "difficulty": "advanced",
-      "question": "Analise a implementação de `HuggingFaceAdapter` do laboratório abaixo. Dado um requisito `{ requiresOpenWeights: true, maxLatencyMs: 900, estimatedInputTokens: 1200 }`, qual provider de inferência será acionado pelo `InferenceClient` e por qual razão arquitetural?",
-      "codeSnippet": "export class HuggingFaceAdapter implements AIProviderAdapter {\n  readonly name = 'huggingface' as const;\n  private client = new InferenceClient(process.env.HF_TOKEN);\n\n  async execute(req: UnifiedRequest, model: string): Promise<UnifiedResponse> {\n    const t0 = performance.now();\n    const provider = (req.requirements.maxLatencyMs ?? Infinity) <= 1500 ? 'groq' : 'together';\n    const res = await this.client.chatCompletion({\n      model,\n      provider,\n      messages: [\n        { role: 'system', content: req.systemPrompt },\n        { role: 'user', content: req.userPrompt },\n      ],\n      max_tokens: req.maxOutputTokens ?? 1024,\n      temperature: 0.2,\n    });\n    return {\n      provider: this.name,\n      model,\n      text: res.choices[0]?.message?.content ?? '',\n      latencyMs: Math.round(performance.now() - t0),\n      usage: {\n        inputTokens: res.usage?.prompt_tokens ?? 0,\n        cachedInputTokens: 0,\n        outputTokens: res.usage?.completion_tokens ?? 0,\n      },\n    };\n  }\n}",
+      "difficulty": "intermediate",
+      "question": "No Smart Model Router Gateway, qual cuidado garante compatibilidade quando o fallback alterna automaticamente de Anthropic para OpenAI ou Gemini?",
       "options": [
-        "Será selecionado `'together'`, pois `900 > 1500` na avaliação booleana.",
-        "O adaptador falhará com erro de compilação porque `InferenceClient.chatCompletion` não aceita mensagens com `role: 'system'`.",
-        "O `UnifiedAIRouter` roteará para `'huggingface'` (`'meta-llama/Llama-3.3-70B-Instruct'`) e `HuggingFaceAdapter` escolherá `provider: 'groq'` porque `maxLatencyMs` (`900`) é `<= 1500`, priorizando hardware de baixíssima latência dentro da mesma assinatura unificada.",
-        "O adaptador redirecionará automaticamente para um Dedicated Endpoint privado sem passar por `chatCompletion`."
+        "Validar a resposta de ambos os provedores contra um contrato de saída Zod comum no gateway, mitigando pequenas diferenças de estilo/formatação entre modelos.",
+        "Desabilitar timeouts de rede para que o modelo secundário possa responder em até 10 minutos.",
+        "Remover o system prompt durante o fallback para evitar rejeição por tamanho.",
+        "Retornar o JSON bruto de cada SDK diretamente para o front-end sem normalização."
       ],
-      "correctOptionIndex": 2,
-      "explanation": "A alternativa correta é a C. Como `requiresOpenWeights: true` tem prioridade máxima em `UnifiedAIRouter.selectTarget`, o roteador seleciona `provider: 'huggingface'` e `model: 'meta-llama/Llama-3.3-70B-Instruct'`. Dentro de `HuggingFaceAdapter.execute`, a expressão `(900 ?? Infinity) <= 1500` resulta em `true`, selecionando o Inference Provider `'groq'`, otimizado para responder abaixo do limiar de `1,5s`. A alternativa A erra a comparação aritmética (`900 <= 1500`). A B é falsa, pois `chatCompletion` aceita `role: 'system'` normalmente. A D descreve `hf.endpoint(...)`, que não está sendo chamado nesse snippet.",
-      "chapterAnchor": "cap-02-provedores-modelos-e-apis#laboratorio-cliente-multi-provedor",
-      "officialDocUrl": "https://huggingface.co/docs/huggingface.js/inference/README",
-      "officialDocLabel": "Hugging Face JS Inference SDK"
+      "correctOptionIndex": 0,
+      "explanation": "Cada provedor possui nuances sutis de formatação e resposta; impor um contrato Zod unificado na borda do gateway assegura que os consumidores do back-end recebam sempre o mesmo formato tipado.",
+      "chapterAnchor": "laboratorio-de-engenharia-smart-model-router-gateway-multi-provedor",
+      "officialDocUrl": "https://platform.openai.com/docs/guides/structured-outputs",
+      "officialDocLabel": "OpenAI Docs — Structured Outputs & Zod"
     }
   ]
 }

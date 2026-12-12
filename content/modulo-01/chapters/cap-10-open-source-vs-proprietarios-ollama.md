@@ -519,6 +519,74 @@ export class HybridAIRouter {
 }
 ```
 
+---
+
+## Laboratório de Engenharia: Orquestração Híbrida Local (Ollama) + Multi-Modelo (OpenRouter) com Budget Zero-Lock-in
+
+### Anatomia do Caso
+
+Um erro recorrente em times que começam com IA é empilhar 4 ou 5 assinaturas e SDKs proprietários distintos (OpenAI, Anthropic, Google, Mistral) espalhados pelo código. Na prática, a combinação **Ollama local** (para desenvolvimento offline, triagem sensível com *zero data egress* e testes gratuitos em CI) + **OpenRouter** (um único endpoint compatível com o SDK da OpenAI roteando modelos pagos e gratuitos `:free` com fallback declarativo) elimina *vendor lock-in* e torna a troca de modelo uma decisão de configuração, não de refatoração.
+
+### Código-Chave Comentado
+
+```typescript
+interface UnifiedLLMRequest {
+  system: string;
+  prompt: string;
+  privacyLevel: 'confidential' | 'standard';
+  maxTokens?: number;
+}
+
+export async function runHybridInference(req: UnifiedLLMRequest): Promise<{ provider: string; text: string }> {
+  // Dados confidenciais nunca saem da infraestrutura local -> Ollama
+  if (req.privacyLevel === 'confidential') {
+    const res = await fetch('http://localhost:11434/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'llama3.1:8b',
+        stream: false,
+        options: { temperature: 0.1, num_predict: req.maxTokens ?? 512 },
+        messages: [
+          { role: 'system', content: req.system },
+          { role: 'user', content: req.prompt },
+        ],
+      }),
+    });
+    if (!res.ok) throw new Error(`Ollama indisponível (${res.status})`);
+    const data = (await res.json()) as { message: { content: string } };
+    return { provider: 'ollama-local', text: data.message.content };
+  }
+
+  // Dados padrão -> OpenRouter com cadeia automática de fallback (modelos gratuitos/econômicos)
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      models: ['google/gemini-2.5-flash', 'meta-llama/llama-3.3-70b-instruct:free'],
+      provider: { data_collection: 'deny' },
+      max_tokens: req.maxTokens ?? 512,
+      temperature: 0.2,
+      messages: [
+        { role: 'system', content: req.system },
+        { role: 'user', content: req.prompt },
+      ],
+    }),
+  });
+  if (!res.ok) throw new Error(`OpenRouter falhou (${res.status})`);
+  const data = (await res.json()) as { model: string; choices: Array<{ message: { content: string } }> };
+  return { provider: `openrouter:${data.model}`, text: data.choices[0]?.message?.content ?? '' };
+}
+```
+
+### Armadilhas de Produção e Trade-offs
+
+- **Modelos `:free` em produção:** Ótimos para prototipagem e laboratórios, mas sujeitos a *rate limits* rígidos e possível retenção de prompts dependendo do provedor subjacente. Em produção corporativa, combine modelos pagos econômicos com `provider: { data_collection: 'deny' }`.
+- **Latência de cold-start no Ollama:** O primeiro request carrega os pesos `.gguf` do disco para a VRAM/RAM; configure `keep_alive` adequado (ex.: `"15m"`) no servidor Ollama para evitar recargas repetidas entre requisições.
+
 ### Checklist de Resumo Técnico da Sessão 1.10
 
 - **Modelos Proprietários vs. Open-Weights:** Modelos proprietários oferecem a fronteira máxima de raciocínio generalista sem investimento inicial em hardware, porém impõem custo linear por token e egresso de dados; modelos *Open-Weights* garantem soberania de dados (*zero data egress*), previsibilidade de versão e custo marginal zero por token em hardware próprio.

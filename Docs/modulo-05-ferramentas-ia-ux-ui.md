@@ -108,3 +108,11 @@
   * [Firebase AI Logic – Get Started for Web](https://firebase.google.com/docs/ai-logic/get-started?platform=web) – *Seções: Initialize the SDK, Generate text/stream e Multimodal inputs*.
   * [Firebase AI Logic – Protect API Calls with App Check](https://firebase.google.com/docs/ai-logic/app-check) – *Seção: Enforcing App Check in production*.
   * [Firebase AI Logic – Dynamic Configuration with Remote Config](https://firebase.google.com/docs/ai-logic/remote-config).
+
+
+---
+
+## Cases, Laboratórios e Lives de Referência
+
+- **Laboratórios Práticos do Módulo (5 etapas):** Refinamento de requisitos e Data Discovery (`modulo-01`), Prototipação Figma-to-Code / Google Stitch / Firebase Studio (`modulo-02`), Gemini CLI / Google Jules / Antigravity Workspace (`modulo-03`), Automação e testes E2E com MCP (`modulo-04`) e Integração de IA no cliente/servidor com Firebase Genkit, Nx Dev Tools e OpenSpec (`modulo-05`).
+- **Lives Correlatas:** *Safer: UX e DX com IA* (2026-07-28 — React/TS/Tailwind + `AGENTS.md`/`PRD.md` + Playwright) e *SEO, GEO & AEO* (2026-09-30 — otimização para buscadores clássicos e motores generativos).

@@ -452,6 +452,80 @@ Com essa arquitetura em operação, seu agente de IA deixa de ser um gerador de 
 
 ---
 
+## Laboratório de Engenharia: Telemetria com Grafana MCP e a Fronteira do WebMCP no Navegador
+
+### Anatomia do Caso
+
+Além de **Playwright MCP** (testes/navegação) e **Context7 MCP** (documentação atualizada), dois casos reais ampliam drasticamente o alcance de automação para desenvolvedores:
+1. **Observabilidade orientada a agentes (Grafana MCP):** Conectar a IDE ou agente de plantão diretamente às métricas Prometheus, dashboards e logs Loki do Grafana via MCP — permitindo investigar picos de latência p95 e correlacionar erros HTTP 5xx com o commit exato sem trocar de aba.
+2. **WebMCP (*Web Model Context Protocol*):** Proposta do grupo de Web Machine Learning para que a **própria página web** registre ferramentas estruturadas diretamente no navegador (`navigator.modelContext.registerTool`), eliminando raspagem frágil de DOM (*screen scraping*) e permitindo que agentes do browser invoquem ações de negócio da aplicação com contratos tipados.
+
+### Código-Chave Comentado
+
+Configuração de múltiplos MCPs de engenharia (Playwright + Context7 + Grafana) operando em conjunto no host:
+
+```json
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"]
+    },
+    "grafana": {
+      "command": "npx",
+      "args": ["-y", "@grafana/mcp-grafana"],
+      "env": {
+        "GRAFANA_URL": "http://localhost:3000",
+        "GRAFANA_API_KEY": "${GRAFANA_SERVICE_ACCOUNT_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+Exemplo conceitual de exposição de uma ação de negócio via **WebMCP** no front-end:
+
+```typescript
+interface WebMCPContext {
+  registerTool(definition: {
+    name: string;
+    description: string;
+    inputSchema: Record<string, unknown>;
+    execute: (args: Record<string, unknown>) => Promise<unknown>;
+  }): void;
+}
+
+export function registerCheckoutToolsInBrowser(onApplyCoupon: (code: string) => Promise<{ discountPct: number }>) {
+  const modelContext = (navigator as unknown as { modelContext?: WebMCPContext }).modelContext;
+  if (!modelContext) return; // Progressive enhancement quando o browser ainda não suporta WebMCP
+
+  modelContext.registerTool({
+    name: 'apply_discount_coupon',
+    description: 'Valida e aplica um cupom promocional no carrinho ativo do usuário.',
+    inputSchema: {
+      type: 'object',
+      properties: { code: { type: 'string', minLength: 3 } },
+      required: ['code'],
+    },
+    async execute(args) {
+      const code = String(args.code ?? '').trim().toUpperCase();
+      return onApplyCoupon(code);
+    },
+  });
+}
+```
+
+### Armadilhas de Produção e Trade-offs
+
+- **Privilégio mínimo em tokens de observabilidade:** O `GRAFANA_API_KEY` usado pelo agente de desenvolvimento deve ter escopo estritamente **read-only** (`Viewer`) — jamais conceda permissão de apagar dashboards ou alterar alertas a um MCP de diagnóstico.
+- **Playwright MCP vs. WebMCP:** Use **Playwright MCP** quando o agente precisa testar a UI de fora para dentro (simulando cliques reais de usuário e validando acessibilidade); use **WebMCP** quando sua própria aplicação quer cooperar nativamente com agentes no browser expondo contratos determinísticos sem fragilidade de seletores CSS.
+
+---
+
 ## Resumo Técnico da Sessão 1.8
 
 1. **Padronização $M + N$:** O **Model Context Protocol (MCP)** substitui integrações fragmentadas por um protocolo aberto baseado em **JSON-RPC 2.0**, conectando **MCP Hosts** (IDEs/Agentes) a **MCP Servers** através de **MCP Clients** dedicados ($1:1$).

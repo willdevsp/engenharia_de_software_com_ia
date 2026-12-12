@@ -177,3 +177,13 @@
 * **Documentações Oficiais e Seções Específicas:**
   * [LangGraph.js – Multi-Agent Systems Concepts](https://langchain-ai.github.io/langgraphjs/concepts/multi_agent/) – *Seções: Network, Supervisor, Hierarchical e Custom multi-agent workflow*.
   * [LangGraph.js – Multi-Agent Supervisor & Subgraphs Tutorials](https://langchain-ai.github.io/langgraphjs/tutorials/multi_agent/multi_agent_collaboration/).
+
+
+---
+
+## Cases, Laboratórios e Lives de Referência
+
+- **Cases Contínuos do Módulo:**
+  - **Unidade 1 (`notas-api`):** Operação metódica de agentes de código (instructions, permissões, Spec-Driven Development, guardrails e revisão).
+  - **Unidades 2 a 9 (`OpsPilot`):** Copiloto de plantão / Incident Commander de e-commerce construído de forma incremental em 18 specs com LangChain/LangGraph sobre OpenRouter: núcleo ReAct + Reflection (U2), Chat API + SQLite + tool externa + MCP ops server (U3), memória conversacional, semântica e refletor de aprendizado (U4), medição de contexto, sumarização e `ContextBuilder` com budget (U5), grafo unificado de produção + resiliência de modelo (U6), traces persistidos + `/stats` + aprovação humana (U7), War Room web publicado com CI/CD (U8) e Team Mode multiagente com supervisor e blackboard (U9).
+- **Lives Correlatas:** *Spec-Driven Development Enterprise* (2026-05-27), *NetFibra: LangGraph + GraphRAG + Human-in-the-Loop* (2026-09-24) e *Harness, Modelos e Agentes: Recriando o Claude Code (`mini-harness`)* (2026-11-24).

@@ -131,3 +131,10 @@
   3. **Pedido de Aumento e Promoção Interna:**
      * Construção contínua do **Brag Document (Documento de Impacto)**: registro quinzenal de projetos entregues, incidentes evitados e métricas de negócio movidas (ex.: *"Implementei o Model Router e Semantic Cache que reduziram a fatura mensal da OpenAI em US$ 4.200 mantendo 99.2% de satisfação"*).
      * Timing estratégico (alinhado aos ciclos de *Performance Review* e planejamento orçamentário) e apresentação executiva focada no novo nível de responsabilidade já demonstrado na prática.
+
+
+---
+
+## Cases, Laboratórios e Lives de Referência
+
+- **Material de Referência da Disciplina:** Guia e roteiros de preparação para **Parte 2 — Entrevistas Técnicas** (live coding, system design para sistemas de IA e defesa de decisões arquiteturais baseadas em portfólio real).

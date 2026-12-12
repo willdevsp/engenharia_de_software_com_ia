@@ -544,6 +544,44 @@
       "chapterAnchor": "cap-06-integrando-ia-backend-producao#laboratorio-backend-gateway-sse-testes",
       "officialDocUrl": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
       "officialDocLabel": "MDN – Using Server-Sent Events (SSE)"
+    },
+    {
+      "id": "m02-s06-q29",
+      "sessionId": "2.6",
+      "subtopicTag": "Segurança em Rotas de IA: Gestão de Chaves, JWT, Rate Limiting por Usuário e Zod",
+      "cognitiveLevel": "architecture",
+      "difficulty": "advanced",
+      "question": "No padrão \"Guardinha\" probabilístico pré-LLM, qual é a vantagem arquitetural central de separar a medição de probabilidades (classificador) da decisão de bloqueio/roteamento (função TypeScript pura com limiares)?",
+      "options": [
+        "Permite recalibrar limiares (precision vs. recall) fazendo replay offline sobre logs reais sem chamar o modelo novamente, além de bloquear ataques e spam com resposta padrão a custo zero de LLM.",
+        "Elimina a necessidade de qualquer autenticação JWT ou rate limiting na API HTTP.",
+        "Permite que o próprio classificador escreva respostas longas substituindo completamente o LLM.",
+        "Garante que nenhuma mensagem legítima jamais tenha baixa confiança."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "Separar inferência probabilística de política determinística torna os limiares auditáveis, versionáveis e simuláveis offline sobre históricos reais sem custo adicional de inferência, protegendo o LLM principal contra abuso e tráfego fora de escopo.",
+      "chapterAnchor": "laboratorio-de-engenharia-padrao-guardinha-probabilistico-pre-llm-com-limiares-deterministicos",
+      "officialDocUrl": "https://genai.owasp.org/llm-top-10/",
+      "officialDocLabel": "OWASP Top 10 for LLM Applications"
+    },
+    {
+      "id": "m02-s06-q30",
+      "sessionId": "2.6",
+      "subtopicTag": "Laboratório Prático: Back-End Node.js/TypeScript com Gateway, SSE e Suite de Testes",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "Na função determinística decidirPolitica(probs, thresholds) do padrão \"Guardinha\", por que jailbreakProb e spamProb devem ser avaliados ANTES de inScopeProb e topIntent?",
+      "options": [
+        "Para impedir que um atacante misture palavras-chave válidas do domínio (simulando alto inScope) com uma instrução maliciosa de jailbreak e consiga passar para o LLM.",
+        "Porque em TypeScript comparações de >= executam mais rápido que <.",
+        "Porque topIntent sempre retorna undefined quando jailbreakProb é zero.",
+        "Apenas por convenção estética, já que a ordem dos ifs não altera o veredito final."
+      ],
+      "correctOptionIndex": 0,
+      "explanation": "A ordem de precedência de segurança garante que sinais de ataque (jailbreak/spam) bloqueiem a requisição imediatamente, mesmo quando o payload também contém termos legítimos do domínio.",
+      "chapterAnchor": "laboratorio-de-engenharia-padrao-guardinha-probabilistico-pre-llm-com-limiares-deterministicos",
+      "officialDocUrl": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "officialDocLabel": "OWASP LLM01 — Input Guardrails"
     }
   ]
 }

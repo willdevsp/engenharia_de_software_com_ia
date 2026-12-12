@@ -2,7 +2,7 @@
 
 > **Etapa do Curso:** Trilha 3 – Arquitetura Enterprise, Dados & Governança (Etapa 10 de 12)  
 > **Carga Horária Sugerida:** 20 horas  
-> **Foco Técnico:** Frameworks de Governança em IA, Interpretabilidade e Explicabilidade (XAI), Detecção e Mitigação de Vieses (Fairness), Gerenciamento de Riscos (Aspectos Humanos/Éticos, Segurança Cibernética/Dados – OWASP Top 10 LLM, Aspectos Legais e Regulatórios – EU AI Act / LGPD / NIST / ISO 42001) e FinOps / Custos Financeiros em IA.
+> **Foco Técnico:** Frameworks de Governança em IA, Interpretabilidade e Explicabilidade (XAI), Detecção e Mitigação de Vieses (Fairness), Gerenciamento de Riscos (Aspectos Humanos/Éticos, Segurança Cibernética/Dados – OWASP Top 10 LLM, Aspectos Legais e Regulatórios – EU AI Act / LGPD / NIST / ISO 42001), FinOps / Custos Financeiros e Custos Ambientais/Energéticos em IA.
 
 ---
 
@@ -16,6 +16,7 @@
 | **LGPD & ANPD (Brasil)** | [gov.br/anpd](https://www.gov.br/anpd/pt-br) | [Guia Orientativo e Estudos Técnicos da ANPD sobre IA Generativa e Proteção de Dados Pessoais](https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-publica-estudo-preliminar-sobre-inteligencia-artificial) |
 | **Guardrails & Segurança Técnica** | [platform.openai.com/docs](https://platform.openai.com/docs/guides/moderation) / [github.com/NVIDIA/NeMo-Guardrails](https://github.com/NVIDIA/NeMo-Guardrails) | [OpenAI Moderation API (`omni-moderation-latest`)](https://platform.openai.com/docs/guides/moderation), [Safety Best Practices](https://platform.openai.com/docs/guides/safety-best-practices), [Google Cloud Model Armor & Safety Settings](https://ai.google.dev/gemini-api/docs/safety-settings) |
 | **Model Cards & Explainability** | [modelcards.withgoogle.com](https://modelcards.withgoogle.com/about) | [Model Cards for Model Reporting Specification](https://arxiv.org/abs/1810.03993) |
+| **Sustentabilidade & Eficiência de Datacenters** | [ashrae.org](https://www.ashrae.org/technical-resources/ai-data-center-framework/energy-and-thermal-efficiency) / [ieee.org](https://technav.ieee.org/topic/power-usage-effectiveness/) | [ASHRAE AI Data Center Thermal & Energy Efficiency](https://www.ashrae.org/technical-resources/ai-data-center-framework/energy-and-thermal-efficiency), [Electricity Maps](https://app.electricitymaps.com/) |
 
 ---
 
@@ -143,3 +144,30 @@
 * **Documentações Oficiais e Seções Específicas:**
   * [OWASP LLM10:2025 – Unbounded Consumption (Denial of Wallet)](https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/).
   * [OpenAI – Managing Costs, Usage Tiers & Monthly Budgets](https://platform.openai.com/docs/guides/production-best-practices#managing-costs).
+
+---
+
+### Sessão 10.8: Custos Ambientais da Inteligência Artificial
+* **Posição na Etapa:** Unidade 6 – Pegada energética, consumo hídrico, eficiência térmica (PUE/WUE) e engenharia de IA sustentável (*Green AI*).
+* **Conteúdo Programático:**
+  1. **Infraestrutura Física por Trás da Nuvem de IA:**
+     * Consumo elétrico de clusters de GPUs/TPUs em pré-treinamento versus inferência em escala global; impacto da matriz energética regional (intensidade de carbono $\text{gCO}_2\text{eq/kWh}$) na escolha de região de nuvem.
+     * Mapeamento da infraestrutura global: datacenters de IA, cabos submarinos e redes elétricas regionais.
+  2. **Métricas de Eficiência de Datacenters (PUE e WUE):**
+     * **PUE (*Power Usage Effectiveness*):** razão entre a energia total consumida pela instalação e a energia efetivamente entregue aos servidores de TI ($\text{PUE} = \frac{E_{\text{total}}}{E_{\text{TI}}}$); como o resfriamento líquido (*liquid cooling*) e diretrizes ASHRAE reduzem desperdício térmico.
+     * **Consumo Hídrico (*Water Usage Effectiveness* — WUE):** uso direto de água em torres de resfriamento evaporativo e uso indireto na geração de eletricidade, além dos conflitos socioambientais em regiões de estresse hídrico.
+  3. **Decisões de Engenharia de Software para Green AI:**
+     * **Model Right-Sizing & Tiering:** usar modelos pequenos/quantizados (ex.: SLMs ou `gemma`/`llama` quantizados) para tarefas classificatórias em vez de modelos frontier para tudo.
+     * **Prompt Caching, Semantic Caching e Batching:** eliminar recomputação redundante de pré-preenchimento (*prefill*) e reduzir energia por requisição.
+     * **Seleção Consciente de Região (Carbon-Aware Routing):** escolher regiões com maior participação de energia renovável quando latência e soberania de dados permitirem.
+* **Documentações Oficiais e Seções Específicas:**
+  * [ASHRAE – AI Data Center Energy and Thermal Efficiency Framework](https://www.ashrae.org/technical-resources/ai-data-center-framework/energy-and-thermal-efficiency).
+  * [IEEE – Power Usage Effectiveness (PUE) Overview](https://technav.ieee.org/topic/power-usage-effectiveness/).
+  * [Data Centre Water Consumption (Nature npj Clean Water)](https://www.nature.com/articles/s41545-021-00101-w) e [Electricity Maps – Carbon Intensity by Region](https://app.electricitymaps.com/).
+
+---
+
+## Cases, Laboratórios e Lives de Referência
+
+- **Materiais Práticos da Disciplina:** Estudo de Caso de Responsabilidade em IA (aspectos humanos e éticos), Manual de Segurança de Dados, notebook demonstrativo de Prompt Injection, framework [Fairlearn](https://fairlearn.org/) para medição de vieses e ferramentas de mapeamento ambiental ([Data Center Map](https://www.datacentermap.com/), [AI Data Center Map](https://aidatacentermap.org/map), [Submarine Cable Map](https://www.submarinecablemap.com/) e [Electricity Maps](https://app.electricitymaps.com/)).
+- **Live Correlata:** *Guardinha Probabilístico pré-LLM* (classificação de jailbreak, spam, fora de escopo e intenção por limiares determinísticos antes do LLM principal).

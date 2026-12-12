@@ -548,40 +548,40 @@
     {
       "id": "m02-s05-q29",
       "sessionId": "2.5",
-      "subtopicTag": "Laboratório Prático: Pipeline RAG Avançado com Reranking, Fallbacks e Tracing",
-      "cognitiveLevel": "conceptual",
-      "difficulty": "advanced",
-      "question": "No laboratório prático, o `CircuitBreaker` encapsula apenas `primaryGpt4o` (`guardedPrimary`) antes de `.withFallbacks({ fallbacks: [claude, gemini] })`. Qual bug crítico de resiliência aconteceria se o engenheiro envolvesse a cadeia inteira `resilientGenerator` (já com fallbacks) por fora com um único `CircuitBreaker`?",
+      "subtopicTag": "Circuit Breakers e Fallback Chains Multi-Provedor em Produção",
+      "cognitiveLevel": "code-practice",
+      "difficulty": "intermediate",
+      "question": "No laboratório de RAG com Neo4j para domínio acadêmico, qual o papel do Promise.race com timeout curto (ex.: 1.8s) em torno da consulta ao banco de grafos?",
       "options": [
-        "O TypeScript recusaria importar `ChatAnthropic` e `ChatGoogleGenerativeAI` no mesmo arquivo.",
-        "Caso ocorressem falhas simultâneas suficientes para abrir o disjuntor externo, ele bloquearia localmente toda a cadeia incluindo `claude-3-7-sonnet` e `gemini-2.5-flash` — anulando a alta disponibilidade multi-provedor — além de impedir o isolamento granular do `gpt-4o` enquanto o fallback ainda estivesse saudável.",
-        "O `CircuitBreaker` externo duplicaria a temperatura do `gpt-4o` a cada nova requisição.",
-        "A cadeia passaria a executar os três modelos em paralelo para toda requisição válida, triplicando a resposta concatenada."
+        "Impedir que uma lentidão no Neo4j trave o SLA p95 da requisição HTTP, degradando graciosamente para o índice vetorial em cache.",
+        "Executar a consulta SQL e a consulta Cypher em paralelo e mesclar resultados duplicados.",
+        "Aumentar o número de saltos no grafo automaticamente quando a query demora.",
+        "Garantir que o LLM responda mesmo sem nenhum contexto recuperado."
       ],
-      "correctOptionIndex": 1,
-      "explanation": "A alternativa correta é a B. O `CircuitBreaker` existe para isolar um recurso específico degradado (o provedor primário `gpt-4o`) para que o tráfego desvie rapidamente para provedores independentes (`claude-3-7-sonnet`, `gemini-2.5-flash`). Envolver o `resilientGenerator` inteiro por fora faria o disjuntor impedir chamadas aos fallbacks saudáveis quando aberto, além de nunca disparar para proteger o primário enquanto os fallbacks estivessem absorvendo as falhas com sucesso. As alternativas A, C e D são tecnicamente falsas.",
-      "chapterAnchor": "cap-05-rag-avancado-resiliencia-observabilidade#laboratorio-rag-avancado-resiliente",
-      "officialDocUrl": "https://js.langchain.com/docs/how_to/fallbacks/",
-      "officialDocLabel": "LangChain.js – How to Add Fallbacks to a Runnable"
+      "correctOptionIndex": 0,
+      "explanation": "Definir um orçamento explícito de tempo no recuperador evita que a indisponibilidade ou lentidão do banco de grafos paralise o pipeline antes da geração, acionando o fallback de cache vetorial.",
+      "chapterAnchor": "laboratorio-de-engenharia-rag-com-banco-de-grafos-dominio-academico-e-resiliencia-de-recuperacao",
+      "officialDocUrl": "https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/",
+      "officialDocLabel": "Neo4j Docs — Vector Indexes"
     },
     {
       "id": "m02-s05-q30",
       "sessionId": "2.5",
-      "subtopicTag": "Laboratório Prático: Pipeline RAG Avançado com Reranking, Fallbacks e Tracing",
+      "subtopicTag": "Observabilidade e Tracing para LLMs: LangSmith, Langfuse e OpenTelemetry",
       "cognitiveLevel": "architecture",
-      "difficulty": "intermediate",
-      "question": "Na função `executeAuditedRag(input)` do laboratório final, qual é o papel conjunto do `NodeTracerProvider` registrado com `LangfuseSpanProcessor` e das opções `{ callbacks: [langfuseHandler], tags: [\"modulo-02\", \"rag-avancado\"], metadata: { tenantId: input.tenantId } }` passadas a `fullRagChain.invoke(...)`?",
+      "difficulty": "advanced",
+      "question": "Por que propagar o campo source (\"neo4j-graphrag\" vs. \"vector-cache-fallback\") nos spans de observabilidade (Langfuse/OpenTelemetry)?",
       "options": [
-        "Impedir que `fullRagChain` utilize `RunnablePassthrough.assign()` para preservar `retrieval.chunks`.",
-        "Substituir a autenticação JWT da API HTTP e gravar a chave secreta da OpenAI dentro do campo `metadata`.",
-        "Converter o formato de resposta do `StringOutputParser` em um arquivo binário PDF antes de retornar ao chamador.",
-        "Correlacionar em um único trace unificado tanto os eventos nativos dos Runnables LCEL (capturados pelo `CallbackHandler` com `userId`, `sessionId`, `tags` e `tenantId`) quanto os spans manuais OpenTelemetry (`rag.advanced_retrieval` exportados pelo `LangfuseSpanProcessor`), garantindo auditoria ponta a ponta multi-tenant."
+        "Para detectar degradação silenciosa de qualidade quando o sistema está operando majoritariamente em fallback sem disparar erros HTTP 500.",
+        "Porque o OpenTelemetry exige esse campo obrigatório para aceitar spans de LLM.",
+        "Para reduzir o preço dos tokens cobrados pela OpenAI durante o fallback.",
+        "Para ocultar do time de SRE que o banco de grafos atingiu timeout."
       ],
-      "correctOptionIndex": 3,
-      "explanation": "A alternativa correta é a D. Registrar `LangfuseSpanProcessor` no `NodeTracerProvider` captura spans manuais OpenTelemetry (como `rag.advanced_retrieval` com atributos dos chunks), enquanto o `CallbackHandler` em `RunnableConfig` captura todas as gerações e cadeias do LangChain.js atribuídas a `userId`, `sessionId`, `tags` e `metadata.tenantId`, unificando a depuração semântica e de custos por tenant. A alternativa A é falsa pois `RunnablePassthrough.assign` funciona normalmente junto a `callbacks`; a B confunde telemetria com autenticação e exporia segredos; e a C é inventada.",
-      "chapterAnchor": "cap-05-rag-avancado-resiliencia-observabilidade#laboratorio-rag-avancado-resiliente",
-      "officialDocUrl": "https://langfuse.com/docs/model-usage-and-cost",
-      "officialDocLabel": "Langfuse – Model Usage & Cost Tracking"
+      "correctOptionIndex": 0,
+      "explanation": "Fallbacks graciosos evitam quedas (HTTP 500), mas podem mascarar quedas silenciosas de precisão (ex.: perda de pré-requisitos do grafo). Marcar a fonte real nos spans permite criar alertas de taxa de degradação.",
+      "chapterAnchor": "laboratorio-de-engenharia-rag-com-banco-de-grafos-dominio-academico-e-resiliencia-de-recuperacao",
+      "officialDocUrl": "https://langfuse.com/docs/tracing",
+      "officialDocLabel": "Langfuse Docs — Tracing & Metadata"
     }
   ]
 }

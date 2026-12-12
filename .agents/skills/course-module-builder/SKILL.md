@@ -14,9 +14,11 @@ Para templates exatos de frontmatter YAML, schema JSON de questões e lições t
 
 ## Fluxo Padrão em 7 Etapas para Novos Módulos
 
-### 1. Mapeamento Oficial e Estrutura de Pastas
-1. Leia `readme.md` e o mapa curricular correspondente (`Docs/modulo-XX-*.md`) para extrair sessões, subtópicos e **documentações oficiais com seções exatas**.
-2. Crie a árvore de diretórios do módulo:
+### 1. Mapeamento Oficial, Referência Local (`base/`) e Estrutura de Pastas
+1. Leia `readme.md` e o mapa curricular correspondente (`Docs/modulo-XX-*.md`) para extrair sessões, subtópicos, cases contínuos e **documentações oficiais com seções exatas**.
+2. Quando o clone local `base/` (ignorado em `.gitignore`) estiver presente na máquina, consulte a pasta equivalente do módulo (`base/moduloXX-*/`) e eventuais `base/lives/` correlatas para mapear **cases reais, decisões arquiteturais, prompts, datasets e armadilhas de produção**.
+   - **Regra estrita de isolamento:** `base/` é apenas insumo de estudo/autoria local. Nunca copie arquivos de `base/` para o build, nunca importe `base/` em `src/` ou `scripts/` e nunca crie links relativos quebrados para `base/` nos capítulos — todo código e explicação deve ser reescrito de forma limpa, tipada e autoral dentro de `content/modulo-XX/`.
+3. Crie a árvore de diretórios do módulo:
    - `content/modulo-XX/chapters/` (1 arquivo `.md` por sessão: `cap-01-*.md`, `cap-02-*.md`, ...)
    - `content/modulo-XX/assets/` (ilustrações PNG Colorsoft + capa `cover-modulo-XX.png`)
    - `content/modulo-XX/quizzes/` (`quiz-s01.json`, ... com identificador global de sessão `2.1`, `3.1`, etc.)
@@ -24,6 +26,7 @@ Para templates exatos de frontmatter YAML, schema JSON de questões e lições t
 ### 2. Escrita dos Capítulos ("Livro Técnico Pessoal")
 Para cada sessão:
 - Explique **por quê** (problema real de engenharia), **como funciona por dentro** (arquitetura, matemática em LaTeX válido, fluxos de dados) e **como aplicar na prática** (código completo, tipado e comentável + laboratório passo a passo).
+- Quando houver projeto/case real mapeado para a sessão, incorpore-o **inline no Markdown** usando o bloco padronizado `## Laboratório de Engenharia: <Nome do Caso>` (*Anatomia do Caso* → *Código-Chave Comentado* → *Armadilhas de Produção & Trade-offs*). Isso maximiza a retenção (teoria + código no mesmo fluxo) e garante **100% de paridade entre Web, Android e EPUB Kindle Colorsoft** sem depender de cards extras na UI.
 - Garanta títulos de seção cujos slugs (`#slug-da-secao`) correspondam exatamente a `chapterAnchor` das questões.
 - Use cercas de **4 crases** (`` ````markdown ``) sempre que um bloco de código contiver exemplos com `` ``` `` internos.
 - Mantenha `audio_notebooklm: null` no frontmatter; áudios serão gerenciados em nuvem pelo aluno via Archive.org + Firestore (`moduleId: X`).
@@ -60,7 +63,11 @@ Antes de integrar na interface:
    node .agents/skills/course-module-builder/scripts/verify-youtube-videos.mjs content/modulo-XX/chapters
    ```
 
-### 7. Integração Multi-Módulo, Web, Kindle EPUB e Android APK
+### 7. Integração Multi-Módulo, Versionamento (`releases-{id}`), Web, Kindle EPUB e Android APK
 - Preserve os painéis de Áudio e Vídeo iniciados **fechados por padrão** no `ChapterReader.tsx`.
-- Ao expandir de Módulo 01 para Módulos 02+, generalize `compile-content.mjs`, `validate-content.mjs`, `build-epub.mjs` e o seletor de módulo em `App.tsx` conforme descrito em [references/templates-and-pitfalls.md](./references/templates-and-pitfalls.md), mantendo compatibilidade com `study_state/default` e `session_audios` (`moduleId`) no Firestore.
-- Por fim, valide TypeScript (`npx.cmd tsc --noEmit`), build Web (`npm.cmd run build`), build EPUB e compilação Android APK (`npx.cmd cap sync android` + `.\gradlew.bat assembleDebug` usando JBR e Android SDK local — nunca imprima nem exponha `.env.local`).
+- Ao expandir ou atualizar módulos, mantenha compatibilidade com `study_state/default` e `session_audios` (`moduleId`) no Firestore e com o lazy-loading de módulos (`src/generated/modules/modulo-XX.ts`).
+- **Versionamento de Release Android e `releases_notes.md`:**
+  1. Incremente `version` em `package.json` (SemVer) e `versionCode` (+1) / `versionName` em `android/app/build.gradle`.
+  2. Documente as novidades no topo de `releases_notes.md` na raiz do repositório sob o título `## releases-{id}` (ex.: `## releases-1.1.0`).
+  3. Valide TypeScript (`npx.cmd tsc --noEmit`), build Web (`npm.cmd run build`), build EPUB (`npm.cmd run build:kindle`) e compilação Android APK (`npx.cmd cap sync android` + `.\gradlew.bat assembleDebug` usando JBR e Android SDK local — nunca imprima nem exponha `.env.local`).
+  4. Copie o APK compilado para `dist-android/releases-{id}/engenharia-software-ia-releases-{id}.apk` e mantenha `dist-android/engenharia-software-ia.apk` sincronizado com a última build.
